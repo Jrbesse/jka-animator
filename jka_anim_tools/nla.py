@@ -542,6 +542,13 @@ def retarget_action(src_action, src_arm, target_arm, name, first, num,
     scene = bpy.context.scene
     ad = target_arm.animation_data or target_arm.animation_data_create()
     ad.use_nla = True
+    # Save the previous active action before keying (T1.5): the NLA strip
+    # plays the import — the user's active action is not replaced.
+    prev_action = ad.action
+    if hasattr(ad, "action_slot"):
+        prev_slot = ad.action_slot
+    else:
+        prev_slot = None
     action = make_action(name, loop, fps)
     slot = _action_slot(action)
     ad.action = action
@@ -561,12 +568,13 @@ def retarget_action(src_action, src_arm, target_arm, name, first, num,
     src_rest, src_rel, _ = _rest_data(src_arm)
     tgt_rest, tgt_rel, tgt_restworld = _rest_data(target_arm)
     tgt_order = _topo_order(target_arm)
-    # the keys are inserted at the ABSOLUTE frames first..first+num-1, so
-    # the scene range must span them (the export reads scene.frame_end) —
-    # the old action-local 0..num-1 range left the imported action outside
-    # the timeline/export entirely.
-    scene.frame_start = int(first)
-    scene.frame_end = int(first) + int(num) - 1
+    # The keys are inserted at the ABSOLUTE frames first..first+num-1.
+    # The scene range is left untouched (T1.5: 0.2.6 overwrote the user's
+    # frame_start/end) — the PREVIEW range flags the import instead; the
+    # export operator reads the scene range and has its own overrides.
+    scene.use_preview_range = True
+    scene.frame_preview_start = int(first)
+    scene.frame_preview_end = int(first) + int(num) - 1
 
     # Desired target pose per bone, in the TARGET's armature space: the
     # source bone's world pose (rest-chain composed, object-transform
@@ -676,15 +684,24 @@ def retarget_action(src_action, src_arm, target_arm, name, first, num,
                 pb.keyframe_insert('rotation_euler', frame=frame)
         bpy.context.view_layer.update()
 
-    # keep the imported action ACTIVE on the target (the reference load
-    # does the same — jka_anim_tools.operators.JKA_OT_LoadReference leaves
-    # data_action = the imported action): the Dope Sheet follows the
-    # segment, the user can scrub the imported pose, and a rerun of the
-    # export picks up the segment instead of an unrelated earlier action.
+    # Restore the target's previous active action (T1.5): the NLA strip
+    # plays the import; the previous active action is not replaced.
     # (The frame_current stays where the loop left it — the operator sets
     # it to the segment's first frame afterwards.)
-
     track, strip = add_strip(target_arm, action, int(first), int(num))
+    if prev_action is None:
+        # slot cleared while the action is still assigned (5.3.0 rejects
+        # slot=None once the action is unassigned — purge_action's order)
+        if hasattr(ad, "action_slot"):
+            ad.action_slot = None
+        ad.action = None
+    else:
+        ad.action = prev_action
+        if hasattr(ad, "action_slot"):
+            if prev_slot is not None and hasattr(prev_action, "slots"):
+                ad.action_slot = prev_slot
+            else:
+                ad.action_slot = None
     scene.frame_current = int(first)
     notes = [f"action {name!r}: {num} frames on {target_arm.name!r} "
              f"(track {track.name!r})"]

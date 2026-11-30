@@ -26,6 +26,8 @@ Checks (each via bpy.ops where the panel would; exit 0 +
      the cfg's g2 props, NLA strip on the mirror (the name dance
      renamed it to 'rig_armature'), timeline marker at the first frame,
      no throwaway left behind
+  1b. scene frame range unchanged by the import (T1.5: no 0.2.6 side
+     effect — the import must not overwrite frame_start/end)
   2. fidelity: per-bone fcurve values on the target equal a fresh
      direct RANGE import for every bone that shares its parent in both
      rigs (the exact-copy path; tolerance for the matrix round-trip)
@@ -134,8 +136,11 @@ def main():
         raise SystemExit("b5_import_check: no 'IK_Rig' armature")
 
     failures = []
+    check_count = 0
 
     def check(num, what, cond, detail=""):
+        nonlocal check_count
+        check_count += 1
         status = "ok " if cond else "FAIL"
         print(f"  [{status}] {num}. {what}"
               + (f" — {detail}" if detail and not cond else ""), flush=True)
@@ -173,7 +178,11 @@ def main():
     run1_i = next(i for i, s in enumerate(segs) if s[0] == "BOTH_RUN1")
     p.target_arm = "AUTO"  # resolver default: the working skeleton
     p.imp_segment = str(run1_i)
+    fs0, fe0 = scene.frame_start, scene.frame_end
     ret = bpy.ops.jka_anim.anim_import()
+    check("1b", "scene frame range unchanged by the import (T1.5)",
+          scene.frame_start == fs0 and scene.frame_end == fe0,
+          f"start {scene.frame_start}/{fs0} end {scene.frame_end}/{fe0}")
     act = bpy.data.actions.get("BOTH_RUN1")
     props = nla.action_props(act)
     m2 = scene.objects.get(RIG_NAME)  # the mirror after the name dance
@@ -360,7 +369,7 @@ def main():
     if failures:
         print(f"B5 CHECK FAILED: {len(failures)} check(s): {failures}")
         raise SystemExit(1)
-    print("B5 CHECK PASSED (8/8)")
+    print(f"B5 CHECK PASSED ({check_count}/{check_count})")
 
 
 if __name__ == "__main__":

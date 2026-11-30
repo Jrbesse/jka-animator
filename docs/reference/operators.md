@@ -150,32 +150,36 @@ and report via `self.report()` and the Results collection.
   importer onto a throwaway `skeleton_root` (renaming the working
   mirror to `rig_armature` first when it still wears the name), then
   retargets the imported action onto the target rig:
-  - bones whose ENTIRE ancestor chain matches name-for-name in both
-    rigs: the source's keyed `location` + `rotation_quaternion` are
-    copied **verbatim** — bit-exact (the form the GLA importer keyed
-    and the exporter re-samples), so the re-exported GLA round-trips
-    unchanged;
-  - bones where the target's parent differs (the IK rig's chained
-    finger bones): parent-relative **re-aim** — per frame, per bone,
-    in the target's topological order,
-    `W_t = M_t(parent_t) @ M_src(parent_src)⁻¹ @ W_src` (root:
-    `W_t = W_src`), every term composed from keyed fcurve locals + rest
-    `matrix_local` (no evaluated `pose_bone.matrix` reads — stale in
-    `--background`);
+  - bones whose ENTIRE ancestor chain matches name-for-name AND whose
+    rest pose matches (T1.2): the source's keyed `location` +
+    `rotation_quaternion` are copied **verbatim** — bit-exact (QUATERNION
+    bones only; a non-quaternion target bone routes through the
+    non-exact path), so the re-exported GLA round-trips unchanged;
+  - bones where the target's chain differs: the engine bone's world pose
+    is re-based onto the target — per frame, per bone, in the target's
+    topological order, `A_t = T.matrix_world.inverted() @
+    S.matrix_world @ A_src(E)`, written through `pb.matrix_basis` (never
+    the stale/evaluated `pb.matrix` setter), with quaternion continuity
+    per bone and the bone's own rotation mode (`rotation_quaternion` for
+    QUATERNION bones, `rotation_euler` for the EULER family — AXIS_ANGLE
+    is refused up front);
   - target-only bones (IK controls) are never touched;
   - a new action named exactly like the segment (or the typed name)
     with the cfg's loop/fps in `g2_sequence_prop` (custom ranges:
-    loop=False, typed fps), keyed `location` + `rotation_quaternion`
-    per frame at the absolute range frames;
+    loop=False, typed fps), keyed `location` + the rotation channel of
+    the bone's rotation mode, per frame at the absolute range frames;
   - an NLA strip on the target; a timeline marker at the range's first
     frame (deduped by name);
-  - the scene timeline range is set to span the imported segment
-    (`frame_start = first`, `frame_end = first + frames - 1`) so the
-    exporter (which reads the scene range) picks the segment up;
-  - the imported action is kept ACTIVE on the target (same as the
-    reference load): the Dope Sheet follows the imported segment, the
-    user can scrub the imported pose, and a re-export picks it up
-    instead of an unrelated earlier action.
+  - the scene range is left untouched (T1.5): the import flags the range
+    through the **preview range** (`use_preview_range = True`,
+    `frame_preview_start = first`, `frame_preview_end = first + frames - 1`)
+    instead of overwriting `frame_start`/`frame_end` — the exporter
+    reads the scene range and has its own `exp_frame_start`/`exp_frame_end`
+    override fields;
+  - the target's **previous active action is restored** after the strip
+    lands (the strip plays the import; the user's action is not
+    replaced) — if there was none, there is none;
+  - the playhead lands on the segment's first frame.
   - **Re-import replaces** the existing action of the same name (its
     strips on every armature are removed first — no `NAME.001`).
 - **Errors:** `no segments loaded — press Load in the Segments box`

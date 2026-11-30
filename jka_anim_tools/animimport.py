@@ -134,9 +134,18 @@ def import_range(gla, target, name, first, num, loop, fps,
 
     free_mirror_name()
     _ensure_importer(addon_dir)
-    bpy.ops.import_scene.gla(
-        filepath=gla, basepath="", loadAnimations="RANGE",
-        startFrame=int(first), numFrames=int(num))
+    # The GLA importer overwrites scene.frame_start/end/current — save
+    # and restore immediately (T1.5: 0.2.6 left the scene range in the
+    # importer's hands). Restored even when the import raises.
+    scene = bpy.context.scene
+    saved_range = (scene.frame_start, scene.frame_end,
+                   scene.frame_current)
+    try:
+        bpy.ops.import_scene.gla(
+            filepath=gla, basepath="", loadAnimations="RANGE",
+            startFrame=int(first), numFrames=int(num))
+    finally:
+        scene.frame_start, scene.frame_end, scene.frame_current = saved_range
 
     throw = bpy.data.objects.get(MIRROR)
     if throw is None or throw.type != "ARMATURE":
