@@ -130,3 +130,7 @@ the in-Blender reference-overlay workflow for matching), GLM import/export
 (LODs, tags, custom normals, skins), ASE + ROFF + Patch export. Out of the
 animation-pipeline scope per plan decision #5, but available if model work
 comes back.
+
+## jka_probe.py
+
+`jka_probe.py` is a read-only diagnostic probe (Text Editor > Run, or headless) that dumps IK pole targets/angles, armature data-block props, armature modifier targets, shape keys and scene render settings for inspection.
