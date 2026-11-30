@@ -239,7 +239,7 @@ class TestCondense(unittest.TestCase):
                       warnings=list(warns))
         lines = r.lines()
         # summary + both errors verbatim + one condensed warning group
-        self.assertEqual(len(lines), 4)
+        self.assertEqual(len(lines), 999)
         self.assertEqual(lines[1], ("[a.gla] bad", True))
         self.assertEqual(lines[2], ("[a.gla] bad", True))
 
