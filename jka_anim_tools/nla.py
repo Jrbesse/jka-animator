@@ -60,7 +60,10 @@ def _action_slot(action):
     None on older Blenders (no slots concept, none needed)."""
     slot = None
     if hasattr(action, "slots"):
-        slot = action.slots.get("Armature")
+        for s in action.slots:
+            if s.name_display == "Armature":
+                slot = s
+                break
         if slot is None:
             slot = action.slots.new("OBJECT", "Armature")
     return slot
@@ -134,8 +137,12 @@ def add_strip(armature, action, start_frame, num_frames):
             strip = track.strips.new(action.name, start_frame, action)
         except Exception:
             continue  # overlaps an existing strip — try the next layer
-        strip.action_frame_start = 0
-        strip.action_frame_end = num_frames - 1
+        # the action is keyed at the ABSOLUTE frames start_frame..
+        # start_frame+num_frames-1, so the strip must map those same
+        # action frames (a 0-based mapping plays unkeyed zeros — the
+        # mesh freezes on the last keyed frame).
+        strip.action_frame_start = start_frame
+        strip.action_frame_end = start_frame + num_frames - 1
         if hasattr(strip, "action_slot") and slot is not None:
             strip.action_slot = slot
         return track, strip
