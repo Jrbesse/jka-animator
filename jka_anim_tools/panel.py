@@ -434,7 +434,8 @@ class JKA_PT_Main(bpy.types.Panel):
                     else "ACTION" if s.has_action else "NONE")
             prefix = "» " if i == p.seg_selected else ""
             _op(box, "jka_anim.segment_select", index=i,
-                text=f"{prefix}{s.name}  {s.first_frame}..", icon=icon)
+                text=f"{prefix}{s.name}  {s.first_frame}..{s.first_frame + s.num_frames - 1} ({s.num_frames}f)",
+                icon=icon)
         matched = len(_matched_segments(p))
         if p.segments and matched > SEG_ROW_CAP:
             box.label(text=f"… {matched - SEG_ROW_CAP} more match the "
@@ -443,7 +444,8 @@ class JKA_PT_Main(bpy.types.Panel):
             sel = p.segments[min(max(p.seg_selected, 0),
                                  len(p.segments) - 1)]
             row = box.row(align=True)
-            row.label(text=f"loop {sel.loop_frames}   fps {sel.fps}")
+            row.label(text=f"{sel.name}  {sel.first_frame}..{sel.first_frame + sel.num_frames - 1} "
+                           f"({sel.num_frames} frames)   loop {sel.loop_frames}   fps {sel.fps}")
             _op(row, "jka_anim.segment_jump", icon='BACK',
                 text="Jump to segment")
             box.prop(p, "seg_jump_create", text="Create action/strip if missing")
