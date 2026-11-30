@@ -558,6 +558,80 @@ def _refuse_ik_rig(target):
                 "'Preview on export skeleton' to see it.")
 
 
+def _export_skeleton(context):
+    """The export skeleton — ``rig_armature`` (the working mirror after the
+    reference load/import name dance), else ``skeleton_root`` (the untouched
+    layout). No rename (that's rigprep's job)."""
+    for nm in ("rig_armature", "skeleton_root"):
+        o = context.scene.objects.get(nm)
+        if o is not None and o.type == "ARMATURE":
+            return o
+    return None
+
+
+def _unmuted_constraints(arm):
+    return [(pb, i, c) for pb in arm.pose.bones
+            for i, c in enumerate(pb.constraints) if not c.mute]
+
+
+class JKA_OT_MirrorPreview(bpy.types.Operator):
+    """Toggle the export skeleton's constraints (T1.6).
+
+    The export skeleton is a passive mirror of the IK rig — its imported
+    action lands in the scene, but the skeleton follows the IK_Rig through
+    its constraints, so the Dope Sheet shows the mirror pose while the
+    skeleton shows the IK pose. Muting the constraints lets the user see
+    the imported action on the export skeleton; toggling off restores them.
+    """
+    bl_idname = "jka_anim.mirror_preview"
+    bl_label = "Preview on export skeleton"
+    bl_description = ("Preview the imported action on the export skeleton "
+                      "(mute its IK constraints)")
+
+    def execute(self, context):
+        p = _p(context)
+        try:
+            arm = _export_skeleton(context)
+            if arm is None:
+                raise JkaError(
+                    "no export skeleton found — load the reference (or a "
+                    "rig) first")
+            muted = arm.get("jka_preview_muted")
+            if muted:
+                # unmute exactly the constraints listed — id is "bone|index"
+                for line in muted.split("\n"):
+                    bone_name, _, idx = line.partition("|")
+                    pb = arm.pose.bones.get(bone_name)
+                    if pb is None:
+                        continue
+                    try:
+                        i = int(idx)
+                    except ValueError:
+                        continue
+                    if 0 <= i < len(pb.constraints):
+                        pb.constraints[i].mute = False
+                del arm["jka_preview_muted"]
+                self.report({'INFO'}, "preview off")
+                _sync_results(p, [("preview off", False)])
+                return {"FINISHED"}
+            ids = []
+            for pb, i, c in _unmuted_constraints(arm):
+                c.mute = True
+                ids.append(f"{pb.name}|{i}")
+            if not ids:
+                # nothing to mute — the preview is a no-op (no property)
+                self.report({'INFO'}, "preview on (0 constraints muted)")
+                _sync_results(p, [("preview on (0 constraints muted)", False)])
+                return {"FINISHED"}
+            arm["jka_preview_muted"] = "\n".join(ids)
+            self.report({'INFO'}, f"preview on ({len(ids)} constraints muted)")
+            _sync_results(p, [(f"preview on ({len(ids)} constraints muted)", False)])
+            return {"FINISHED"}
+        except JkaError as e:
+            self.report({'ERROR'}, str(e))
+            return {'CANCELLED'}
+
+
 class JKA_OT_AnimImport(bpy.types.Operator):
     """Import the picked segment (or the typed custom range) from the
     character's GLA as a new action on the target rig"""
@@ -613,6 +687,14 @@ class JKA_OT_AnimImport(bpy.types.Operator):
                 gla, target, name, first, num, loop, fps,
                 addon_dir=p.addon_dir, animkit_dir=p.animkit_dir)
             context.scene.frame_current = first
+            skel = _export_skeleton(context)
+            if skel is not None and target is skel:
+                n_unmuted = len(_unmuted_constraints(target))
+                if n_unmuted:
+                    notes = notes + [
+                        "the export skeleton follows IK_Rig. Press "
+                        "'Preview on export skeleton' to see the "
+                        "imported action"]
             _sync_results(p, [(n, False) for n in notes] + [
                 (f"{name!r}: {num} frames from {os.path.basename(gla)} "
                  f"imported into {target.name!r}", False)])
@@ -710,6 +792,7 @@ CLASSES = (
     JKA_OT_SaberValidate,
     JKA_OT_SaberPresetApply,
     JKA_OT_AnimImport,
+    JKA_OT_MirrorPreview,
     JKA_OT_MarkersFromSegments,
     JKA_OT_MarkersClear,
     JKA_OT_CheckRun,

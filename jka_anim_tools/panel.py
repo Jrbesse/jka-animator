@@ -470,6 +470,8 @@ class JKA_PT_Main(bpy.types.Panel):
             if obj is None or obj.type != "ARMATURE":
                 p.target_arm = "AUTO"  # stale: back to auto
         box.prop(p, "target_arm", text="Rig target")
+        _op(box, "jka_anim.mirror_preview", icon='EYE_OVERLAY',
+            text="Preview on export skeleton")
         box.prop(p, "imp_segment", text="Segment")
         _op(box, "jka_anim.anim_import", icon='IMPORT',
             text="Import segment into rig")

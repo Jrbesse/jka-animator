@@ -71,6 +71,7 @@ expected_ops = [
     "jka_anim.events_load", "jka_anim.event_add",
     "jka_anim.event_remove", "jka_anim.events_save",
     "jka_anim.saber_validate", "jka_anim.saber_preset_apply",
+    "jka_anim.mirror_preview",
     "jka_anim.check_run", "jka_anim.finger_preset",
 ]
 missing = []

@@ -55,6 +55,11 @@ def strip_rig(arm=None):
         pb.rotation_mode = 'QUATERNION'
         pb.rotation_quaternion = (1.0, 0.0, 0.0, 0.0)
         pb.scale = (1.0, 1.0, 1.0)
+    # T1.6: if the preview toggle muted constraints (recorded in the
+    # property), the stored ids are now stale — delete the property.
+    # In-memory only; never saves the .blend.
+    if "jka_preview_muted" in arm:
+        del arm["jka_preview_muted"]
     print(f"jka_anim_tools: stripped {removed} constraints from "
           f"{len(arm.pose.bones)} pose bones of '{MIRROR}' "
           "(in-memory only; .blend not saved)")
