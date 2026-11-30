@@ -383,6 +383,13 @@ class JKA_PT_Main(bpy.types.Panel):
             row = box.row(align=True)
             row.prop(p, "ref_start", text="Start")
             row.prop(p, "ref_frames", text="Frames")
+        elif p.ref_mode == "CFG":
+            box.label(text="CFG loads every animation.cfg segment — "
+                      "30+ min on stock _humanoid, and effectively "
+                      "never returns — use Range (fast)", icon='ERROR')
+        elif p.ref_mode == "ALL":
+            box.label(text="ALL loads every frame — very slow on stock "
+                      "files; Range is the fast path", icon='ERROR')
         _op(box, "jka_anim.load_reference", icon='IMPORT',
             text="Load reference GLA")
         box.label(text="the reference is a SEPARATE armature — scrub it "

@@ -13,7 +13,9 @@ Saved whenever a persisted field changes (RNA update callback); restored
 on register (startup scene), on every scene load (load_post) and lazily
 on first panel draw (covers File > New across versions). Collections
 (segments/events/results), the segment filter and transient selections
-stay session-only.
+stay session-only. `ref_mode` is session-only too: a persisted CFG/ALL
+selection from a past session would re-trigger a 30+ minute import on
+every launch.
 """
 import json
 import os
@@ -24,7 +26,7 @@ import bpy
 # The persisted field names (all on the scene's jka_anim prop group).
 PERSISTED = (
     "basepath", "character",
-    "ref_gla", "ref_mode", "ref_start", "ref_frames",
+    "ref_gla", "ref_start", "ref_frames",
     "exp_ref", "exp_custom_frames", "exp_frame_start", "exp_frame_end",
     "addon_dir", "animkit_dir", "saber_cfg", "evt_block",
 )
@@ -114,6 +116,12 @@ def restore(p):
     _RESTORING = True
     try:
         for k, v in data.items():
+            # Only keys in PERSISTED are restored — a stale settings file
+            # may carry removed keys (e.g. ref_mode, which persisted a
+            # picked CFG mode that hijacked later launches) that must
+            # not be applied.
+            if k not in PERSISTED:
+                continue
             if hasattr(p, k) and v not in (None, ""):
                 try:
                     setattr(p, k, v)

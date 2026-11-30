@@ -17,7 +17,9 @@ and report via `self.report()` and the Results collection.
 - **Inputs:** `ref_gla` (base-relative or absolute .gla; default
   `models/players/_humanoid/_humanoid.gla`), the shared `basepath` (if
   empty it is derived from `ref_gla` — walk up to the folder containing
-  `models/players`), `ref_mode` (`RANGE`/`CFG`/`ALL`/`NONE`), `ref_start`,
+  `models/players`), `ref_mode` (`RANGE`/`CFG`/`ALL`/`NONE` — session-only,
+  never persisted; defaults to RANGE because CFG still takes 30+ min on
+  stock `_humanoid`), `ref_start`,
   `ref_frames` (RANGE mode), `addon_dir` (only if jediacademy is not
   installed).
 - **Effect:** imports the reference GLA as a fresh armature named
@@ -166,7 +168,14 @@ and report via `self.report()` and the Results collection.
     loop=False, typed fps), keyed `location` + `rotation_quaternion`
     per frame at the absolute range frames;
   - an NLA strip on the target; a timeline marker at the range's first
-    frame (deduped by name).
+    frame (deduped by name);
+  - the scene timeline range is set to span the imported segment
+    (`frame_start = first`, `frame_end = first + frames - 1`) so the
+    exporter (which reads the scene range) picks the segment up;
+  - the imported action is kept ACTIVE on the target (same as the
+    reference load): the Dope Sheet follows the imported segment, the
+    user can scrub the imported pose, and a re-export picks it up
+    instead of an unrelated earlier action.
   - **Re-import replaces** the existing action of the same name (its
     strips on every armature are removed first — no `NAME.001`).
 - **Errors:** `no segments loaded — press Load in the Segments box`
@@ -247,7 +256,7 @@ headless scripts use the same values via the CLI).
 | `basepath` | dir, `""` | The ONE mod folder — the directory that contains `models/players`. Set once; the reference GLA, export output, in-GLA name, cfgs and check all derive from it. |
 | `character` | string, `_humanoid` | The folder under `models/players` (a real character or `_humanoid`). |
 | `ref_gla` | file, `""` | Reference .gla (base-relative or absolute). Empty = derive: `<base>/models/players/<character>/<character>.gla` when present, else the NPC convention `model.gla`, else the stock `_humanoid` GLA. |
-| `ref_mode` | enum, `RANGE` | `RANGE` / `CFG` / `ALL` / `NONE` (see guide §3.1). |
+| `ref_mode` | enum, `RANGE` | `RANGE` / `CFG` / `ALL` / `NONE` (see guide §3.1). Session-only — never written to settings.json, and a stale persisted value is ignored on restore. |
 | `ref_start` | int, `0` | Range mode: first frame. |
 | `ref_frames` | int, `240` | Range mode: frame count. |
 | `exp_ref` | string, `models/players/_humanoid/_humanoid.gla` | Base-relative reference GLA (bone indices). |
