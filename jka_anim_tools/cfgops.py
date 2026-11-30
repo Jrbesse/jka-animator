@@ -545,6 +545,19 @@ class JKA_OT_SaberPresetApply(bpy.types.Operator):
 # Import a named animation (or a custom range) onto the target rig
 # ---------------------------------------------------------------------------
 
+def _refuse_ik_rig(target):
+    """IK control rigs are not import targets yet (T1.4). Refused BEFORE
+    any key/slot/purge side effect so a refusal can't destroy an existing
+    imported action."""
+    for pb in target.pose.bones:
+        if any(c.type == 'IK' for c in pb.constraints):
+            raise JkaError(
+                f"'{target.name}' is an IK control rig — importing onto it "
+                "is not supported yet. Pick the export skeleton "
+                "(rig_armature / skeleton_root) as Rig target, then use "
+                "'Preview on export skeleton' to see it.")
+
+
 class JKA_OT_AnimImport(bpy.types.Operator):
     """Import the picked segment (or the typed custom range) from the
     character's GLA as a new action on the target rig"""
@@ -590,10 +603,11 @@ class JKA_OT_AnimImport(bpy.types.Operator):
                 if num < 1:
                     raise JkaError("the custom range needs at least 1 frame")
                 loop, fps = False, int(p.imp_fps)
-            if nla.scene_action(name) is not None:
-                nla.purge_action(name)
             gla = paths.derive_ref_gla(p.basepath, p.character, p.ref_gla)
             target = nla.target_armature(p, context)
+            _refuse_ik_rig(target)
+            if nla.scene_action(name) is not None:
+                nla.purge_action(name)
             _ensure_g2(p)
             _action, notes = animimport.import_range(
                 gla, target, name, first, num, loop, fps,

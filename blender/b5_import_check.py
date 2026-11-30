@@ -31,9 +31,8 @@ Checks (each via bpy.ops where the panel would; exit 0 +
      rigs (the exact-copy path; tolerance for the matrix round-trip)
   3. custom range: typed name/first/frames -> action created, cfg file
      byte-identical, marker at the typed first frame, g2 (False, fps)
-  4. IK rig target: re-import onto 'IK_Rig' -> shared-hierarchy bones
-     exact vs the direct import, the re-aimed finger bones keyed, the
-     IK control bones untouched
+  4. IK rig target: the import operator REFUSES an IK control rig
+     (CANCELLED, no new strip, pre-existing action survives)
   5. saber preset + jump honor 'Rig target' (the strip lands on the
      chosen armature, not the active one)
   6. markers from segments: one per segment on the first frame (offset
@@ -264,41 +263,28 @@ def main():
           f"marker={cmarker.frame if cmarker else None} "
           f"cfg_changed={before != after}")
 
-    # 4. IK rig target (finger re-aim)
+    # 4. IK rig target — T1.4: the import operator REFUSES an IK control
+    #    rig. Expect CANCELLED, no new action, no strip on the rig, and
+    #    the pre-existing BOTH_RUN1 action (check 1) left untouched.
     p.target_arm = ik.name
     p.imp_segment = str(run1_i)
-    ret = bpy.ops.jka_anim.anim_import()
+    try:
+        ret = bpy.ops.jka_anim.anim_import()
+        refusal = None
+    except RuntimeError as e:
+        # Refusal via the operator's report({'ERROR'}) + {'CANCELLED'}
+        # surfaces through bpy.ops as RuntimeError with the report text.
+        ret = {"CANCELLED"}
+        refusal = str(e)
     iact = bpy.data.actions.get("BOTH_RUN1")
     exact_ik = _exact_copy_bones(scratch, ik)
-    ok, why = fidelity(ik, iact, run1[1], exact_ik, fr)
-    ik_bone_names = {b.name for b in ik.data.bones}
-    src_bone_names = {b.name for b in scratch.data.bones}
-    controls = ik_bone_names - src_bone_names
-    reaimed = [b.name for b in scratch.data.bones
-               if b.name in ik_bone_names
-               and ((b.parent.name if b.parent else None)
-                    != (ik.data.bones[b.name].parent.name
-                        if ik.data.bones[b.name].parent else None))]
-    keyed_reaimed = control_dirty = None
-    if iact is not None:
-        keyed_reaimed = all(
-            _fc_value(iact, b, "rotation_quaternion", run1[1] + 1) is not None
-            for b in reaimed)
-        control_dirty = any(
-            _fc_value(iact, b, "rotation_quaternion", run1[1] + 1) is not None
-            or _fc_value(iact, b, "location", run1[1] + 1) is not None
-            for b in controls)
     ik_strip = _strip_on(ik, iact) if iact else 0
-    mirror_strip = _strip_on(m2, iact) if iact else 0
-    check(4, "IK rig target: exact shared + re-aimed fingers + clean "
-             "controls",
-          "FINISHED" in ret and iact is not None and ok and ik_strip == 1
-          and mirror_strip == 0 and len(reaimed) >= 8
-          and keyed_reaimed is True and control_dirty is False,
-          f"ret={ret} fidelity={why} exact_ik={len(exact_ik)} "
-          f"ik_strip={ik_strip} mirror_strip={mirror_strip} "
-          f"reaimed={len(reaimed)} keyed={keyed_reaimed} "
-          f"control_dirty={control_dirty}")
+    check(4, "IK rig target: refused (CANCELLED), no strip, pre-existing "
+             "action survives",
+          "CANCELLED" in ret and iact is not None and ik_strip == 0
+          and refusal is not None and "IK control rig" in refusal,
+          f"ret={ret} refusal={refusal!r} exact_ik={len(exact_ik)} "
+          f"ik_strip={ik_strip}")
 
     # 5. saber preset + jump honor the Rig target
     p.target_arm = m2.name
@@ -339,12 +325,15 @@ def main():
           "FINISHED" in ret and len(mk) == 0 and first_ok and off_ok,
           f"first_ok={first_ok} off_ok={off_ok} after_clear={len(mk)}")
 
-    # 7. re-import replaces (no .001)
+    # 7. re-import replaces (no .001) — T1.4: the re-import targets the
+    #    export skeleton (AUTO resolves to the working skeleton; the IK
+    #    rig refusal is check 4's job)
+    p.target_arm = "AUTO"
     p.imp_segment = str(run1_i)
     ret = bpy.ops.jka_anim.anim_import()
     n_names = len([a for a in bpy.data.actions if a.name.startswith("BOTH_RUN1")])
     ract = bpy.data.actions.get("BOTH_RUN1")
-    r_strip = _strip_on(ik, ract) if ract else 0
+    r_strip = _strip_on(m2, ract) if ract else 0
     n_markers = len([m for m in scene.timeline_markers if m.name == "BOTH_RUN1"])
     check(7, "re-import replaces the action (no .001, one strip, one "
              "marker)",
