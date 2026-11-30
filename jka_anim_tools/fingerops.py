@@ -103,6 +103,7 @@ class JKA_OT_FingerPreset(bpy.types.Operator):
     position (grasp / fist / open — the core's tables) and key them
     at the current frame when an action is active"""
     bl_idname = "jka_anim.finger_preset"
+    bl_options = {'REGISTER', 'UNDO'}
     bl_label = "Finger preset"
     bl_description = ("Set the 12 finger bones (d1/d2/d4 x j1/j2 per "
                       "hand) to a canonical curl relative to each "

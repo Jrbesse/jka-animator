@@ -237,6 +237,7 @@ class JKA_OT_SegmentApply(bpy.types.Operator):
     """Write the selected segment's cfg loop/fps into its action's
     g2_sequence_prop"""
     bl_idname = "jka_anim.segment_apply"
+    bl_options = {'REGISTER', 'UNDO'}
     bl_label = "Apply to action"
     bl_description = "Write this segment's loop/fps from the cfg into the " \
                      "action's g2_sequence_prop (Blender can only express " \
@@ -463,6 +464,7 @@ class JKA_OT_SaberPresetApply(bpy.types.Operator):
     """Apply a saber preset: action + g2 props + NLA strip, and the cfg
     segment (added + saved when new)"""
     bl_idname = "jka_anim.saber_preset_apply"
+    bl_options = {'REGISTER', 'UNDO'}
     bl_label = "Apply saber preset"
     bl_description = "Create the preset's action (g2_sequence_prop " \
                      "loop=False, fps=20) + NLA strip on the armature, and " \
@@ -584,6 +586,7 @@ class JKA_OT_MirrorPreview(bpy.types.Operator):
     the imported action on the export skeleton; toggling off restores them.
     """
     bl_idname = "jka_anim.mirror_preview"
+    bl_options = {'REGISTER', 'UNDO'}
     bl_label = "Preview on export skeleton"
     bl_description = ("Preview the imported action on the export skeleton "
                       "(mute its IK constraints)")
@@ -636,6 +639,7 @@ class JKA_OT_AnimImport(bpy.types.Operator):
     """Import the picked segment (or the typed custom range) from the
     character's GLA as a new action on the target rig"""
     bl_idname = "jka_anim.anim_import"
+    bl_options = {'REGISTER', 'UNDO'}
     bl_label = "Import animation"
     bl_description = ("Pull the picked segment (or the typed custom range) out "
                       "of the character's GLA as a new action on the target "
@@ -713,6 +717,7 @@ class JKA_OT_MarkersFromSegments(bpy.types.Operator):
     """One timeline marker per loaded segment, on its first frame
     (+ the offset field)"""
     bl_idname = "jka_anim.markers_from_segments"
+    bl_options = {'REGISTER', 'UNDO'}
     bl_label = "Markers from segments"
     bl_description = ("One timeline marker per loaded segment, on the "
                       "segment's first frame plus the offset field. The GLA "
@@ -740,6 +745,7 @@ class JKA_OT_MarkersFromSegments(bpy.types.Operator):
 class JKA_OT_MarkersClear(bpy.types.Operator):
     """Remove every timeline marker in the scene"""
     bl_idname = "jka_anim.markers_clear"
+    bl_options = {'REGISTER', 'UNDO'}
     bl_label = "Clear markers"
     bl_description = "Remove every timeline marker in the scene"
 

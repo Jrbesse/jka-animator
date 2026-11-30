@@ -21,6 +21,7 @@ class JKA_OT_LoadReference(bpy.types.Operator):
     (safe around the skeleton_root name trap); scrub it and pose the
     rig to match"""
     bl_idname = "jka_anim.load_reference"
+    bl_options = {'REGISTER', 'UNDO'}
     bl_label = "Load reference GLA"
     bl_description = ("Import a reference .gla into this scene as "
                      "'reference_humanoid' (rename-dance safe)")
@@ -106,6 +107,7 @@ class JKA_OT_PrepRig(bpy.types.Operator):
     """Strip IK constraints + stored pose offsets from the rig's
     skeleton_root mirror (in memory only; the .blend is never saved)"""
     bl_idname = "jka_anim.prep_rig"
+    bl_options = {'REGISTER', 'UNDO'}
     bl_label = "Prep rig for export"
     bl_description = ("Strip IK constraints and zero the stored pose "
                      "offsets on skeleton_root (in memory only)")
