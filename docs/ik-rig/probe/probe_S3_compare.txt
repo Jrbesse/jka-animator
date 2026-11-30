@@ -1,0 +1,35 @@
+
+==============================================================================
+COMPARE
+==============================================================================
+A=rig_armature B=reference_humanoid space=armature b_offset=0 frames=18..23 (6) exclude=none
+  rig_armature: active action=None range=-
+  reference_humanoid: active action='skeleton_rootAction' range=(0.0, 239.0)
+  rig_armature: constraints 82 active / 82 total
+  reference_humanoid: constraints 0 active / 0 total
+53 shared bones compared
+frame   max_pos  (bone)               max_rot  (bone)
+   18  393.6986  lblip2                179.74  pelvis
+   19  393.9988  lblip2                178.93  pelvis
+   20  394.4999  lblip2                178.66  Motion
+   21  395.1170  lblip2                179.69  reye
+   22  395.8234  lblip2                179.43  pelvis
+   23  396.4441  lblip2                180.00  pelvis
+worst bones over all frames (max_pos, max_rot_deg):
+  lblip2               396.4441   101.95
+  rblip2               382.6326   171.58
+  ltlip2               334.4628   148.49
+  rtlip2               306.9307   104.77
+  ceyebrow             254.3529    91.74
+  leye                 244.0912   179.69
+  reye                 242.8141   179.69
+  jaw                  231.9786    58.88
+  rhumerus             217.6181   164.43
+  rradius              217.3950   151.09
+  rhumerusX            217.2474   164.72
+  l_d4_j2              197.9677   168.40
+  lhumerus             185.9640   140.95
+  lhumerusX            184.7491   134.23
+  lradius              184.3822   178.26
+mean_pos=124.6474 mean_rot=123.206
+JKA PROBE COMPARE: FAIL max_pos=396.4441 (tol 0.05) max_rot=180.000 (tol 0.5)

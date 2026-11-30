@@ -1,0 +1,424 @@
+
+==============================================================================
+HEADER
+==============================================================================
+blender 5.1.1
+file C:\Users\Sheng\OneDrive\Desktop\Jedi Academy IK Animation Rig v1.1.blend
+scene 'Scene' fps=24 frames=0..239 current=1
+preview range on=False 0..0
+unit scale_length=1.0 system=METRIC
+active object 'reference_humanoid'
+addons: jka_anim_tools=True jediacademy=True
+
+==============================================================================
+OBJECTS (transforms)
+==============================================================================
+rig_armature: type=ARMATURE parent=scene_root parent_type=OBJECT
+  matrix_basis  loc=(0.0000, 0.0000, 0.0000) rot_deg=(0.00, -0.00, 0.00) scale=(1.0000, 1.0000, 1.0000)  [identity]
+  parent_inv    loc=(0.0000, 0.0000, 0.0000) rot_deg=(0.00, -0.00, 0.00) scale=(1.0000, 1.0000, 1.0000)  [identity]
+  matrix_world  loc=(0.0000, 0.0000, 0.0000) rot_deg=(0.00, -0.00, 0.00) scale=(0.1000, 0.1000, 0.1000)
+  hidden=False collections=['EXPORT - Do Not Delete']
+skeleton_root: (absent)
+IK_Rig: type=ARMATURE parent=scene_root parent_type=OBJECT
+  matrix_basis  loc=(0.0000, 0.0000, 0.0000) rot_deg=(0.00, -0.00, 0.00) scale=(1.0000, 1.0000, 1.0000)  [identity]
+  parent_inv    loc=(0.0000, 0.0000, 0.0000) rot_deg=(0.00, -0.00, 0.00) scale=(1.0000, 1.0000, 1.0000)  [identity]
+  matrix_world  loc=(0.0000, 0.0000, 0.0000) rot_deg=(0.00, -0.00, 0.00) scale=(0.1000, 0.1000, 0.1000)
+  hidden=False collections=['RIG - Use This to Animate']
+reference_humanoid: type=ARMATURE parent=rig_armature parent_type=OBJECT
+  matrix_basis  loc=(0.0000, 0.0000, 0.0000) rot_deg=(0.00, -0.00, 0.00) scale=(1.0000, 1.0000, 1.0000)  [identity]
+  parent_inv    loc=(0.0000, 0.0000, 0.0000) rot_deg=(0.00, -0.00, 0.00) scale=(1.0000, 1.0000, 1.0000)  [identity]
+  matrix_world  loc=(0.0000, 0.0000, 0.0000) rot_deg=(0.00, -0.00, 0.00) scale=(0.1000, 0.1000, 0.1000)
+  hidden=False collections=['Scene Collection']
+scene_root: type=EMPTY parent=None parent_type=OBJECT
+  matrix_basis  loc=(0.0000, 0.0000, 0.0000) rot_deg=(0.00, -0.00, 0.00) scale=(0.1000, 0.1000, 0.1000)
+  parent_inv    loc=(0.0000, 0.0000, 0.0000) rot_deg=(0.00, -0.00, 0.00) scale=(1.0000, 1.0000, 1.0000)  [identity]
+  matrix_world  loc=(0.0000, 0.0000, 0.0000) rot_deg=(0.00, -0.00, 0.00) scale=(0.1000, 0.1000, 0.1000)
+  hidden=False collections=['EXPORT - Do Not Delete', 'Scene Collection']
+_jka_import_tmp: (absent)
+
+==============================================================================
+ARMATURE export skeleton: 'rig_armature'
+==============================================================================
+data='rig_armature_data' bones=53 pose_position=POSE
+g2_prop.scale=64.0
+animation_data: None
+rotation_mode QUATERNION: 53 bones (model_root, pelvis, Motion, lfemurYZ, lfemurX, ltibia, ltalus, ltail, rfemurYZ, rfemurX, rtibia, rtalus ...)
+bone flags (non-default or connected): ltalus[connected], rtalus[connected], upper_lumbar[connected], thoracic[connected], cranium[connected]
+pose bones with non-identity matrix_basis: 0
+
+==============================================================================
+ARMATURE IK rig: 'IK_Rig'
+==============================================================================
+data='IK_Rig_data' bones=64 pose_position=POSE
+g2_prop.scale=64.0
+active action=None slot=None use_nla=True
+rotation_mode QUATERNION: 64 bones (model_root, lknee_targeet, rknee_target, rheel_IK, rtalus, lheel_IK, ltalus, Upper_Body_Pivot, lhand_IK, lhand, l_d4_j1, l_d4_j2 ...)
+bone flags (non-default or connected): upper_lumbar[connected], cranium[connected]
+pose bones with non-identity matrix_basis: 0
+
+==============================================================================
+ARMATURE reference: 'reference_humanoid'
+==============================================================================
+data='skeleton_root' bones=53 pose_position=POSE
+g2_prop.scale=64.0
+active action='skeleton_rootAction' slot='OBskeleton_root' use_nla=True
+  action frame_range=(0.0, 239.0)
+rotation_mode QUATERNION: 53 bones (model_root, pelvis, Motion, lfemurYZ, lfemurX, ltibia, ltalus, ltail, rfemurYZ, rfemurX, rtibia, rtalus ...)
+bone flags (non-default or connected): ltalus[connected], rtalus[connected]
+pose bones with non-identity matrix_basis: 48
+  model_root         loc=(24.0000, 0.0000, -0.0000) rot_deg=(0.00, 0.00, 0.00) scale=(1.0000, 1.0000, 1.0000)
+  pelvis             loc=(0.0330, -3.0936, 0.0156) rot_deg=(0.00, 0.00, -0.03) scale=(1.0000, 1.0000, 1.0000)
+  Motion             loc=(-3.0779, 0.0000, -0.0222) rot_deg=(0.00, -0.03, -0.00) scale=(1.0000, 1.0000, 1.0000)
+  lfemurYZ           loc=(-0.0033, 0.0041, 0.0028) rot_deg=(2.49, -0.10, 2.20) scale=(1.0000, 1.0000, 1.0000)
+  ltibia             loc=(-0.0017, 0.0060, 0.0063) rot_deg=(0.01, -0.01, -4.40) scale=(1.0000, 1.0000, 1.0000)
+  ltalus             loc=(0.0000, 0.0000, 0.0000) rot_deg=(-0.01, 0.00, 2.21) scale=(1.0000, 1.0000, 1.0000)
+  rfemurYZ           loc=(0.0141, 0.0117, 0.0161) rot_deg=(-2.50, 0.12, 2.23) scale=(1.0000, 1.0000, 1.0000)
+  rtibia             loc=(-0.0055, 0.0117, 0.0110) rot_deg=(-0.01, 0.01, -4.46) scale=(1.0000, 1.0000, 1.0000)
+  rtalus             loc=(0.0000, 0.0000, 0.0000) rot_deg=(0.02, 0.01, 2.24) scale=(1.0000, 1.0000, 1.0000)
+  lower_lumbar       loc=(0.0000, -0.0000, 0.0252) rot_deg=(0.03, -0.00, -0.00) scale=(1.0000, 1.0000, 1.0000)
+
+==============================================================================
+CONSTRAINTS export skeleton: 'rig_armature'
+==============================================================================
+model_root (rotation_mode=QUATERNION)
+  - Copy Location [COPY_LOCATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 head_tail=0.0000 use_bbone_shape=False target=IK_Rig subtarget=model_root use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False use_offset=False
+pelvis (rotation_mode=QUATERNION)
+  - Copy Rotation [COPY_ROTATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 target=IK_Rig subtarget=pelvis use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False euler_order=AUTO mix_mode=REPLACE use_offset=False
+  - Copy Location [COPY_LOCATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 head_tail=0.0000 use_bbone_shape=False target=IK_Rig subtarget=pelvis use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False use_offset=False
+lfemurYZ (rotation_mode=QUATERNION)
+  - Copy Location [COPY_LOCATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 head_tail=0.0000 use_bbone_shape=False target=IK_Rig subtarget=lfemurYZ use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False use_offset=False
+  - Copy Rotation [COPY_ROTATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 target=IK_Rig subtarget=lfemurYZ use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False euler_order=AUTO mix_mode=REPLACE use_offset=False
+ltibia (rotation_mode=QUATERNION)
+  - Copy Location [COPY_LOCATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 head_tail=0.0000 use_bbone_shape=False target=IK_Rig subtarget=ltibia use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False use_offset=False
+  - Copy Rotation [COPY_ROTATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 target=IK_Rig subtarget=ltibia use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False euler_order=AUTO mix_mode=REPLACE use_offset=False
+ltalus (rotation_mode=QUATERNION)
+  - Copy Location [COPY_LOCATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 head_tail=0.0000 use_bbone_shape=False target=IK_Rig subtarget=ltalus use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False use_offset=False
+  - Copy Rotation [COPY_ROTATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 target=IK_Rig subtarget=ltalus use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False euler_order=AUTO mix_mode=REPLACE use_offset=False
+rfemurYZ (rotation_mode=QUATERNION)
+  - Copy Location [COPY_LOCATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 head_tail=0.0000 use_bbone_shape=False target=IK_Rig subtarget=rfemurYZ use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False use_offset=False
+  - Copy Rotation [COPY_ROTATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 target=IK_Rig subtarget=rfemurYZ use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False euler_order=AUTO mix_mode=REPLACE use_offset=False
+rtibia (rotation_mode=QUATERNION)
+  - Copy Location [COPY_LOCATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 head_tail=0.0000 use_bbone_shape=False target=IK_Rig subtarget=rtibia use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False use_offset=False
+  - Copy Rotation [COPY_ROTATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 target=IK_Rig subtarget=rtibia use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False euler_order=AUTO mix_mode=REPLACE use_offset=False
+rtalus (rotation_mode=QUATERNION)
+  - Copy Location [COPY_LOCATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 head_tail=0.0000 use_bbone_shape=False target=IK_Rig subtarget=rtalus use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False use_offset=False
+  - Copy Rotation [COPY_ROTATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 target=IK_Rig subtarget=rtalus use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False euler_order=AUTO mix_mode=REPLACE use_offset=False
+lower_lumbar (rotation_mode=QUATERNION)
+  - Copy Rotation [COPY_ROTATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 target=IK_Rig subtarget=lower_lumbar use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False euler_order=AUTO mix_mode=REPLACE use_offset=False
+upper_lumbar (rotation_mode=QUATERNION)
+  - Copy Rotation [COPY_ROTATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 target=IK_Rig subtarget=upper_lumbar use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False euler_order=AUTO mix_mode=REPLACE use_offset=False
+thoracic (rotation_mode=QUATERNION)
+  - Copy Rotation [COPY_ROTATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 target=IK_Rig subtarget=thoracic use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False euler_order=AUTO mix_mode=REPLACE use_offset=False
+cervical (rotation_mode=QUATERNION)
+  - Copy Location [COPY_LOCATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 head_tail=0.0000 use_bbone_shape=False target=IK_Rig subtarget=cervical use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False use_offset=False
+  - Copy Rotation [COPY_ROTATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 target=IK_Rig subtarget=cervical use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False euler_order=AUTO mix_mode=REPLACE use_offset=False
+cranium (rotation_mode=QUATERNION)
+  - Damped Track [DAMPED_TRACK] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 head_tail=0.0000 use_bbone_shape=False target=IK_Rig subtarget=head_target track_axis=TRACK_X
+  - Copy Rotation [COPY_ROTATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 target=IK_Rig subtarget=face use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False euler_order=AUTO mix_mode=REPLACE use_offset=False
+ceyebrow (rotation_mode=QUATERNION)
+  - Copy Location [COPY_LOCATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 head_tail=0.0000 use_bbone_shape=False target=IK_Rig subtarget=ceyebrow use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False use_offset=False
+  - Copy Rotation [COPY_ROTATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 target=IK_Rig subtarget=ceyebrow use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False euler_order=AUTO mix_mode=REPLACE use_offset=False
+jaw (rotation_mode=QUATERNION)
+  - Copy Location [COPY_LOCATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 head_tail=0.0000 use_bbone_shape=False target=IK_Rig subtarget=jaw use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False use_offset=False
+  - Copy Rotation [COPY_ROTATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 target=IK_Rig subtarget=jaw use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False euler_order=AUTO mix_mode=REPLACE use_offset=False
+lblip2 (rotation_mode=QUATERNION)
+  - Copy Location [COPY_LOCATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 head_tail=0.0000 use_bbone_shape=False target=IK_Rig subtarget=lblip2 use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False use_offset=False
+  - Copy Rotation [COPY_ROTATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 target=IK_Rig subtarget=lblip2 use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False euler_order=AUTO mix_mode=REPLACE use_offset=False
+leye (rotation_mode=QUATERNION)
+  - Copy Location [COPY_LOCATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 head_tail=0.0000 use_bbone_shape=False target=IK_Rig subtarget=leye use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False use_offset=False
+  - Copy Rotation [COPY_ROTATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 target=IK_Rig subtarget=leye use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False euler_order=AUTO mix_mode=REPLACE use_offset=False
+rblip2 (rotation_mode=QUATERNION)
+  - Copy Location [COPY_LOCATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 head_tail=0.0000 use_bbone_shape=False target=IK_Rig subtarget=rblip2 use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False use_offset=False
+  - Copy Rotation [COPY_ROTATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 target=IK_Rig subtarget=rblip2 use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False euler_order=AUTO mix_mode=REPLACE use_offset=False
+ltlip2 (rotation_mode=QUATERNION)
+  - Copy Location [COPY_LOCATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 head_tail=0.0000 use_bbone_shape=False target=IK_Rig subtarget=ltlip2 use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False use_offset=False
+  - Copy Rotation [COPY_ROTATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 target=IK_Rig subtarget=ltlip2 use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False euler_order=AUTO mix_mode=REPLACE use_offset=False
+rtlip2 (rotation_mode=QUATERNION)
+  - Copy Location [COPY_LOCATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 head_tail=0.0000 use_bbone_shape=False target=IK_Rig subtarget=rtlip2 use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False use_offset=False
+  - Copy Rotation [COPY_ROTATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 target=IK_Rig subtarget=rtlip2 use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False euler_order=AUTO mix_mode=REPLACE use_offset=False
+reye (rotation_mode=QUATERNION)
+  - Copy Location [COPY_LOCATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 head_tail=0.0000 use_bbone_shape=False target=IK_Rig subtarget=reye use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False use_offset=False
+  - Copy Rotation [COPY_ROTATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 target=IK_Rig subtarget=reye use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False euler_order=AUTO mix_mode=REPLACE use_offset=False
+rclavical (rotation_mode=QUATERNION)
+  - Copy Rotation [COPY_ROTATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 target=IK_Rig subtarget=rclavical use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False euler_order=AUTO mix_mode=REPLACE use_offset=False
+rhumerus (rotation_mode=QUATERNION)
+  - Copy Location [COPY_LOCATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 head_tail=0.0000 use_bbone_shape=False target=IK_Rig subtarget=rhumerus use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False use_offset=False
+  - Copy Rotation [COPY_ROTATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 target=IK_Rig subtarget=rhumerus use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False euler_order=AUTO mix_mode=REPLACE use_offset=False
+rradius (rotation_mode=QUATERNION)
+  - Copy Rotation [COPY_ROTATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 target=IK_Rig subtarget=rradius use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False euler_order=AUTO mix_mode=REPLACE use_offset=False
+rradiusX (rotation_mode=QUATERNION)
+  - Copy Location [COPY_LOCATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 head_tail=0.0000 use_bbone_shape=False target=IK_Rig subtarget=rradiusX use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False use_offset=False
+  - Copy Rotation [COPY_ROTATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 target=IK_Rig subtarget=rradiusX use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False euler_order=AUTO mix_mode=REPLACE use_offset=False
+rhand (rotation_mode=QUATERNION)
+  - Copy Rotation [COPY_ROTATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 target=IK_Rig subtarget=rhand use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False euler_order=AUTO mix_mode=REPLACE use_offset=False
+  - Copy Location [COPY_LOCATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 head_tail=0.0000 use_bbone_shape=False target=IK_Rig subtarget=rhand use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False use_offset=False
+r_d1_j1 (rotation_mode=QUATERNION)
+  - Copy Rotation [COPY_ROTATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 target=IK_Rig subtarget=r_d1_j1 use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False euler_order=AUTO mix_mode=REPLACE use_offset=False
+  - Copy Location [COPY_LOCATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 head_tail=0.0000 use_bbone_shape=False target=IK_Rig subtarget=r_d1_j1 use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False use_offset=False
+r_d1_j2 (rotation_mode=QUATERNION)
+  - Copy Location [COPY_LOCATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 head_tail=0.0000 use_bbone_shape=False target=IK_Rig subtarget=r_d1_j2 use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False use_offset=False
+  - Copy Rotation [COPY_ROTATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 target=IK_Rig subtarget=r_d1_j2 use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False euler_order=AUTO mix_mode=REPLACE use_offset=False
+r_d2_j1 (rotation_mode=QUATERNION)
+  - Copy Location [COPY_LOCATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 head_tail=0.0000 use_bbone_shape=False target=IK_Rig subtarget=r_d2_j1 use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False use_offset=False
+  - Copy Rotation [COPY_ROTATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 target=IK_Rig subtarget=r_d2_j1 use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False euler_order=AUTO mix_mode=REPLACE use_offset=False
+r_d2_j2 (rotation_mode=QUATERNION)
+  - Copy Location [COPY_LOCATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 head_tail=0.0000 use_bbone_shape=False target=IK_Rig subtarget=r_d2_j2 use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False use_offset=False
+  - Copy Rotation [COPY_ROTATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 target=IK_Rig subtarget=r_d2_j2 use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False euler_order=AUTO mix_mode=REPLACE use_offset=False
+r_d4_j1 (rotation_mode=QUATERNION)
+  - Copy Location [COPY_LOCATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 head_tail=0.0000 use_bbone_shape=False target=IK_Rig subtarget=r_d4_j1 use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False use_offset=False
+  - Copy Rotation [COPY_ROTATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 target=IK_Rig subtarget=r_d4_j1 use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False euler_order=AUTO mix_mode=REPLACE use_offset=False
+r_d4_j2 (rotation_mode=QUATERNION)
+  - Copy Location [COPY_LOCATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 head_tail=0.0000 use_bbone_shape=False target=IK_Rig subtarget=r_d4_j2 use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False use_offset=False
+  - Copy Rotation [COPY_ROTATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 target=IK_Rig subtarget=r_d4_j2 use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False euler_order=AUTO mix_mode=REPLACE use_offset=False
+rhang_tag_bone (rotation_mode=QUATERNION)
+  - Copy Location [COPY_LOCATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 head_tail=0.0000 use_bbone_shape=False target=IK_Rig subtarget=rhang_tag_bone use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False use_offset=False
+  - Copy Rotation [COPY_ROTATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 target=IK_Rig subtarget=rhang_tag_bone use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False euler_order=AUTO mix_mode=REPLACE use_offset=False
+lclavical (rotation_mode=QUATERNION)
+  - Copy Rotation [COPY_ROTATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 target=IK_Rig subtarget=lclavical use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False euler_order=AUTO mix_mode=REPLACE use_offset=False
+lhumerus (rotation_mode=QUATERNION)
+  - Copy Location [COPY_LOCATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 head_tail=0.0000 use_bbone_shape=False target=IK_Rig subtarget=lhumerus use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False use_offset=False
+  - Copy Rotation [COPY_ROTATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 target=IK_Rig subtarget=lhumerus use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False euler_order=AUTO mix_mode=REPLACE use_offset=False
+lradius (rotation_mode=QUATERNION)
+  - Copy Rotation [COPY_ROTATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 target=IK_Rig subtarget=lradius use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False euler_order=AUTO mix_mode=REPLACE use_offset=False
+lradiusX (rotation_mode=QUATERNION)
+  - Copy Location [COPY_LOCATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 head_tail=0.0000 use_bbone_shape=False target=IK_Rig subtarget=lradiusX use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False use_offset=False
+  - Copy Rotation [COPY_ROTATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 target=IK_Rig subtarget=lradiusX use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False euler_order=AUTO mix_mode=REPLACE use_offset=False
+lhand (rotation_mode=QUATERNION)
+  - Copy Location [COPY_LOCATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 head_tail=0.0000 use_bbone_shape=False target=IK_Rig subtarget=lhand use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False use_offset=False
+  - Copy Rotation [COPY_ROTATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 target=IK_Rig subtarget=lhand use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False euler_order=AUTO mix_mode=REPLACE use_offset=False
+l_d4_j1 (rotation_mode=QUATERNION)
+  - Copy Location [COPY_LOCATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 head_tail=0.0000 use_bbone_shape=False target=IK_Rig subtarget=l_d4_j1 use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False use_offset=False
+  - Copy Rotation [COPY_ROTATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 target=IK_Rig subtarget=l_d4_j1 use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False euler_order=AUTO mix_mode=REPLACE use_offset=False
+l_d4_j2 (rotation_mode=QUATERNION)
+  - Copy Location [COPY_LOCATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 head_tail=0.0000 use_bbone_shape=False target=IK_Rig subtarget=l_d4_j2 use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False use_offset=False
+  - Copy Rotation [COPY_ROTATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 target=IK_Rig subtarget=l_d4_j2 use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False euler_order=AUTO mix_mode=REPLACE use_offset=False
+l_d2_j1 (rotation_mode=QUATERNION)
+  - Copy Location [COPY_LOCATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 head_tail=0.0000 use_bbone_shape=False target=IK_Rig subtarget=l_d2_j1 use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False use_offset=False
+  - Copy Rotation [COPY_ROTATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 target=IK_Rig subtarget=l_d2_j1 use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False euler_order=AUTO mix_mode=REPLACE use_offset=False
+l_d2_j2 (rotation_mode=QUATERNION)
+  - Copy Location [COPY_LOCATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 head_tail=0.0000 use_bbone_shape=False target=IK_Rig subtarget=l_d2_j2 use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False use_offset=False
+  - Copy Rotation [COPY_ROTATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 target=IK_Rig subtarget=l_d2_j2 use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False euler_order=AUTO mix_mode=REPLACE use_offset=False
+l_d1_j1 (rotation_mode=QUATERNION)
+  - Copy Location [COPY_LOCATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 head_tail=0.0000 use_bbone_shape=False target=IK_Rig subtarget=l_d1_j1 use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False use_offset=False
+  - Copy Rotation [COPY_ROTATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 target=IK_Rig subtarget=l_d1_j1 use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False euler_order=AUTO mix_mode=REPLACE use_offset=False
+l_d1_j2 (rotation_mode=QUATERNION)
+  - Copy Location [COPY_LOCATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 head_tail=0.0000 use_bbone_shape=False target=IK_Rig subtarget=l_d1_j2 use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False use_offset=False
+  - Copy Rotation [COPY_ROTATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 target=IK_Rig subtarget=l_d1_j2 use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False euler_order=AUTO mix_mode=REPLACE use_offset=False
+lhang_tag_bone (rotation_mode=QUATERNION)
+  - Copy Location [COPY_LOCATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 head_tail=0.0000 use_bbone_shape=False target=IK_Rig subtarget=lhang_tag_bone use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False use_offset=False
+  - Copy Rotation [COPY_ROTATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 target=IK_Rig subtarget=lhang_tag_bone use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False euler_order=AUTO mix_mode=REPLACE use_offset=False
+total constraints: 82
+
+==============================================================================
+CONSTRAINTS IK rig: 'IK_Rig'
+==============================================================================
+rtalus (rotation_mode=QUATERNION)
+  - Copy Location [COPY_LOCATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 head_tail=1.0000 use_bbone_shape=False target=IK_Rig subtarget=rtibia use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False use_offset=False
+ltalus (rotation_mode=QUATERNION)
+  - Copy Location [COPY_LOCATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 head_tail=1.0000 use_bbone_shape=False target=IK_Rig subtarget=ltibia use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False use_offset=False
+lhand (rotation_mode=QUATERNION)
+  - Copy Location [COPY_LOCATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 head_tail=1.0000 use_bbone_shape=False target=IK_Rig subtarget=lradius use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False use_offset=False
+rhand (rotation_mode=QUATERNION)
+  - Copy Location [COPY_LOCATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 head_tail=1.0000 use_bbone_shape=False target=IK_Rig subtarget=rradius use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False use_offset=False
+ltibia (rotation_mode=QUATERNION)
+  - IK [IK] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 target=IK_Rig subtarget=lheel_IK iterations=500 pole_target=IK_Rig pole_subtarget=lknee_targeet pole_angle_deg=180.00 weight=1.0000 orient_weight=1.0000 chain_count=2 use_tail=True reference_axis=BONE use_location=True lock_location_x=True lock_location_y=True lock_location_z=True use_rotation=False lock_rotation_x=True lock_rotation_y=True lock_rotation_z=True use_stretch=True ik_type=COPY_POSE limit_mode=LIMITDIST_INSIDE distance=1.0000
+rtibia (rotation_mode=QUATERNION)
+  - IK [IK] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 target=IK_Rig subtarget=rheel_IK iterations=500 pole_target=IK_Rig pole_subtarget=rknee_target pole_angle_deg=180.00 weight=1.0000 orient_weight=1.0000 chain_count=2 use_tail=True reference_axis=BONE use_location=True lock_location_x=True lock_location_y=True lock_location_z=True use_rotation=False lock_rotation_x=True lock_rotation_y=True lock_rotation_z=True use_stretch=True ik_type=COPY_POSE limit_mode=LIMITDIST_INSIDE distance=1.0000
+upper_lumbar (rotation_mode=QUATERNION)
+  - IK [IK] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 target=IK_Rig subtarget=upper_spine iterations=500 pole_target=None pole_subtarget= pole_angle_deg=0.00 weight=1.0000 orient_weight=1.0000 chain_count=1 use_tail=True reference_axis=BONE use_location=True lock_location_x=True lock_location_y=True lock_location_z=True use_rotation=False lock_rotation_x=True lock_rotation_y=True lock_rotation_z=True use_stretch=True ik_type=COPY_POSE limit_mode=LIMITDIST_INSIDE distance=1.0000
+thoracic (rotation_mode=QUATERNION)
+  - Copy Location [COPY_LOCATION] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 head_tail=1.0000 use_bbone_shape=False target=IK_Rig subtarget=upper_lumbar use_x=True use_y=True use_z=True invert_x=False invert_y=False invert_z=False use_offset=False
+cranium (rotation_mode=QUATERNION)
+  - Track To [TRACK_TO] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 head_tail=0.0000 use_bbone_shape=False target=IK_Rig subtarget=head_target track_axis=TRACK_Y up_axis=UP_Z use_target_z=True
+rradius (rotation_mode=QUATERNION)
+  - IK [IK] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 target=IK_Rig subtarget=rhand_IK iterations=500 pole_target=IK_Rig pole_subtarget=relbow_target pole_angle_deg=180.00 weight=1.0000 orient_weight=1.0000 chain_count=2 use_tail=True reference_axis=BONE use_location=True lock_location_x=True lock_location_y=True lock_location_z=True use_rotation=False lock_rotation_x=True lock_rotation_y=True lock_rotation_z=True use_stretch=True ik_type=COPY_POSE limit_mode=LIMITDIST_INSIDE distance=1.0000
+lradius (rotation_mode=QUATERNION)
+  - IK [IK] is_override_data=False owner_space=WORLD target_space=WORLD space_object=None space_subtarget= mute=False enabled=True influence=1.0000 target=IK_Rig subtarget=lhand_IK iterations=500 pole_target=IK_Rig pole_subtarget=lelbow_target pole_angle_deg=180.00 weight=1.0000 orient_weight=1.0000 chain_count=2 use_tail=True reference_axis=BONE use_location=True lock_location_x=True lock_location_y=True lock_location_z=True use_rotation=False lock_rotation_x=True lock_rotation_y=True lock_rotation_z=True use_stretch=True ik_type=COPY_POSE limit_mode=LIMITDIST_INSIDE distance=1.0000
+total constraints: 11
+
+==============================================================================
+REST POSE COMPARISONS (bone.matrix_local)
+==============================================================================
+[rest, armature space] rig_armature vs reference_humanoid
+  53 common bones; 0 differ (pos > 0.001 or rot > 0.05 deg)
+  max pos 0.0000 (face) | max rot 0.00 deg (Motion)
+[rest, world space] rig_armature vs reference_humanoid
+  53 common bones; 0 differ (pos > 0.001 or rot > 0.05 deg)
+  max pos 0.0000 (face) | max rot 0.00 deg (Motion)
+[rest, armature space] rig_armature vs IK_Rig
+  52 common bones; 52 differ (pos > 0.001 or rot > 0.05 deg)
+  max pos 24.0657 (rtail) | max rot 179.99 deg (cranium)
+  worst bones (pos, rot_deg):
+    rtail                 24.0657     2.40
+    ltail                 24.0656     2.40
+    model_root            24.0605     0.00
+    rradius               24.0198     3.76
+    lradius               24.0198     3.76
+    rtibia                24.0086     4.09
+    ltibia                24.0085     4.09
+    lradiusX              24.0046     1.09
+    rradiusX              24.0046     1.09
+    lhumerusX             24.0046     1.09
+    rhumerusX             24.0046     1.09
+    l_d2_j2               24.0030     0.00
+[rest, world space] rig_armature vs IK_Rig
+  52 common bones; 52 differ (pos > 0.001 or rot > 0.05 deg)
+  max pos 2.4066 (rtail) | max rot 179.99 deg (cranium)
+  worst bones (pos, rot_deg):
+    cranium                2.4003   179.99
+    rtail                  2.4066     2.40
+    ltail                  2.4066     2.40
+    model_root             2.4061     0.00
+    rradius                2.4020     3.76
+    lradius                2.4020     3.76
+    rtibia                 2.4009     4.09
+    ltibia                 2.4009     4.09
+    lradiusX               2.4005     1.09
+    rradiusX               2.4005     1.09
+    lhumerusX              2.4005     1.09
+    rhumerusX              2.4005     1.09
+
+==============================================================================
+EVALUATED POSE at frame 1 (what the viewport shows)
+==============================================================================
+[rig_armature evaluated vs its own rest, armature]
+  53 common bones; 53 differ (pos > 0.001 or rot > 0.05 deg)
+  max pos 24.0657 (rtail) | max rot 11.40 deg (ltalus)
+  worst bones (pos, rot_deg):
+    rtail                 24.0657     2.40
+    ltail                 24.0657     2.40
+    model_root            24.0605     0.00
+    rtibia                24.0086     4.09
+    ltibia                24.0086     4.09
+    lradius               24.0063     3.76
+    rradius               24.0063     3.76
+    lradiusX              24.0046     1.09
+    rradiusX              24.0046     1.09
+    lhumerusX             24.0046     1.09
+    rhumerusX             24.0046     1.09
+    l_d2_j2               24.0030     0.00
+[evaluated, world] rig_armature vs IK_Rig (how closely the copy constraints follow IK_Rig)
+  52 common bones; 5 differ (pos > 0.001 or rot > 0.05 deg)
+  max pos 0.0554 (rradius) | max rot 179.96 deg (cranium)
+  worst bones (pos, rot_deg):
+    cranium                0.0000   179.96
+    rradius                0.0554     0.00
+    lradius                0.0554     0.00
+    ltalus                 0.0083     0.00
+    rtalus                 0.0083     0.00
+[evaluated, armature] rig_armature vs reference_humanoid
+  53 common bones; 53 differ (pos > 0.001 or rot > 0.05 deg)
+  max pos 16.7065 (r_d2_j2) | max rot 48.70 deg (lradius)
+  worst bones (pos, rot_deg):
+    r_d2_j2               16.7065    48.31
+    l_d2_j2               16.6991    48.36
+    r_d4_j2               16.6316    48.31
+    l_d4_j2               16.6242    48.36
+    r_d4_j1               16.0283    48.31
+    l_d4_j1               16.0247    48.36
+    r_d2_j1               15.9368    48.31
+    l_d2_j1               15.9326    48.36
+    rhang_tag_bone        15.7471    48.31
+    lhang_tag_bone        15.7390    48.36
+    r_d1_j2               14.7057    48.31
+    l_d1_j2               14.6940    48.36
+[evaluated, world] rig_armature vs reference_humanoid (the on-screen offset)
+  53 common bones; 53 differ (pos > 0.001 or rot > 0.05 deg)
+  max pos 1.6707 (r_d2_j2) | max rot 48.70 deg (lradius)
+  worst bones (pos, rot_deg):
+    r_d2_j2                1.6707    48.31
+    l_d2_j2                1.6699    48.36
+    r_d4_j2                1.6632    48.31
+    l_d4_j2                1.6624    48.36
+    r_d4_j1                1.6028    48.31
+    l_d4_j1                1.6025    48.36
+    r_d2_j1                1.5937    48.31
+    l_d2_j1                1.5933    48.36
+    rhang_tag_bone         1.5747    48.31
+    lhang_tag_bone         1.5739    48.36
+    r_d1_j2                1.4706    48.31
+    l_d1_j2                1.4694    48.36
+  world head delta model_root  mirror-ref = (0.0000, 0.0000, -0.0061)
+  world head delta pelvis      mirror-ref = (0.0016, 0.0033, 0.3091)
+  world head delta cranium     mirror-ref = (0.0066, 0.0045, 0.3091)
+  world head delta lhand       mirror-ref = (-0.6486, -0.0807, -1.1502)
+  world head delta rhand       mirror-ref = (0.6565, -0.0807, -1.1464)
+  world head delta ltalus      mirror-ref = (0.1241, 0.0026, 0.3464)
+  world head delta rtalus      mirror-ref = (-0.1177, 0.0010, 0.3468)
+
+==============================================================================
+CALIBRATION: IK_Rig at REST -> export skeleton evaluated
+==============================================================================
+[rig_armature evaluated (IK_Rig at rest) vs rig_armature rest, armature]
+  53 common bones; 53 differ (pos > 0.001 or rot > 0.05 deg)
+  max pos 24.0657 (rtail) | max rot 11.40 deg (ltalus)
+  worst bones (pos, rot_deg):
+    rtail                 24.0657     2.40
+    ltail                 24.0656     2.40
+    model_root            24.0605     0.00
+    rtibia                24.0086     4.09
+    ltibia                24.0085     4.09
+    lradius               24.0063     3.76
+    rradius               24.0063     3.76
+    lradiusX              24.0046     1.09
+    rradiusX              24.0046     1.09
+    lhumerusX             24.0046     1.09
+    rhumerusX             24.0046     1.09
+    l_d2_j2               24.0030     0.00
+    l_d2_j1               24.0030     0.00
+    r_d4_j1               24.0030     0.00
+    rfemurX               24.0030     2.40
+    r_d2_j2               24.0030     0.00
+    l_d4_j2               24.0030     0.00
+    l_d4_j1               24.0030     0.00
+    lhang_tag_bone        24.0030     0.00
+    l_d1_j1               24.0030     0.00
+    lhand                 24.0030     0.00
+    l_d1_j2               24.0030     0.00
+    r_d2_j1               24.0030     0.00
+    r_d4_j2               24.0029     0.00
+    lfemurYZ              24.0029     2.40
+    pelvis                24.0029     0.00
+    rhand                 24.0029     0.00
+    Motion                24.0029     0.00
+    rfemurYZ              24.0029     2.40
+    lower_lumbar          24.0029     0.00
+    upper_lumbar          24.0029     0.00
+    rhang_tag_bone        24.0029     0.00
+    thoracic              24.0029     0.00
+    lclavical             24.0029     0.00
+    rclavical             24.0029     0.00
+    r_d1_j1               24.0029     0.00
+    r_d1_j2               24.0029     0.00
+    cervical              24.0029     0.00
+    cranium               24.0029     0.00
+    face                  24.0029     0.00
+    lhumerus              24.0029     1.09
+    rhumerus              24.0029     1.09
+    lfemurX               24.0029     2.40
+    rblip2                24.0025     0.00
+    rtlip2                24.0024     0.00
+    lblip2                24.0020     0.00
+    ltlip2                24.0019     0.00
+    jaw                   24.0019     0.00
+    reye                  24.0008     0.00
+    leye                  23.9998     0.00
+    ceyebrow              23.9998     0.00
+    rtalus                23.9234    11.39
+    ltalus                23.9232    11.40
+
+==============================================================================
+SUMMARY (paste this block back)
+==============================================================================
+export skeleton object: rig_armature
+IK rig object:          IK_Rig
+reference object:       reference_humanoid
+Q1 reference local transform (matrix_basis) is identity: YES
+Q2 reference world == export skeleton world: YES (pos 0.0000, rot 0.000 deg)
+Q3 export skeleton rest == GLA rest (armature space): YES (0/53 differ, max pos 0.0000 @ face, max rot 0.00 @ Motion)
+Q4 IK_Rig object world == export skeleton world: YES (pos 0.0000, rot 0.000 deg)
+Q5 IK_Rig rest differs from export skeleton rest on 52/52 shared bones (max pos 24.066 @ rtail, max rot 180.0 @ cranium)
+Q6 with IK_Rig at rest, export skeleton sits at engine rest: NO (53/53 differ, max pos 24.066 @ rtail, max rot 11.4 @ ltalus)
+Q7 IK_Rig rotation modes: ['QUATERNION']
+Q8 export skeleton rotation modes: ['QUATERNION']
+Q9 on-screen gap at this frame, export skeleton vs reference (world): max pos 1.671 @ r_d2_j2, max rot 48.7 @ lradius
