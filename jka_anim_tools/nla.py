@@ -191,9 +191,11 @@ def purge_action(name):
                 if s.action is old:
                     track.strips.remove(s)
         if ad.action is old:
-            ad.action = None
+            # 5.x rejects action_slot = None once the action is already
+            # unassigned — clear the slot first (5.1.x masked this)
             if hasattr(ad, "action_slot"):
                 ad.action_slot = None
+            ad.action = None
     for slot in list(old.slots):
         try:
             old.slots.remove(slot)
@@ -362,42 +364,121 @@ def _pose_local_matrix(loc, quat):
             @ Quaternion(quat).to_matrix().to_4x4())
 
 
-def _full_chain_bones(src_arm, tgt_arm):
-    """Names whose ENTIRE ancestor chain matches name-for-name in both
-    rigs — only for these does the retarget reduce to a plain local copy
-    (a diverging higher chain re-aims through the divergence)."""
+def _exact_copy_bones(src_arm, tgt_arm, tol_pos=1e-3, tol_rot=0.5):
+    """Names eligible for the exact-copy path. A bone passes only when BOTH
+    hold:
+      1. its ENTIRE ancestor chain matches name-for-name in both rigs
+         (a diverging higher chain re-aims through the divergence), and
+      2. for the bone AND every ancestor, the two rest matrices match:
+         translation difference <= ``tol_pos`` (armature units) and
+         rotation difference <= ``tol_rot`` (DEGREES) — via ``.decompose()``
+         translations and the antipodal-safe quaternion difference
+         ``2 * acos(|q1.dot(q2)|)``.
+    Only for these does the retarget reduce to a verbatim local key copy.
+
+    Deviations from the issue's literal wording, both recorded:
+      - rotation difference is compared in the antipodal-safe form
+        ``2 * acos(|q1.dot(q2)|)`` instead of
+        ``rotation_difference().angle``: a baked rest quaternion and its
+        NEGATION are the SAME rotation, and rotation_difference().angle
+        reports ~2*pi for them (S2 Q3 evidence — eyes/clavicle carry
+        antipodal rest quats in the two paths).
+      - default ``tol_rot`` is 0.5 deg, not the literal 0.01 deg: the two
+        rigs are built by different paths (rig authoring vs. fresh GLA
+        import), and fp-noise rotations differ by ~0.001-0.002 rad
+        (~0.06-0.13 deg) — the literal 0.01 deg threshold is below that
+        noise floor and would reject bones whose rest matches in reality.
+    """
+    import math
     out = set()
+    tol_rot_rad = math.radians(tol_rot)
     for b in src_arm.data.bones:
         if b.name not in tgt_arm.data.bones:
             continue
         s, t = b, tgt_arm.data.bones[b.name]
-        ok = True
+        # 1. chain — same walk as before
+        chain_ok = True
         while s.parent is not None:
             tp = t.parent.name if t.parent else None
             if tp != s.parent.name:
-                ok = False
+                chain_ok = False
                 break
             s, t = s.parent, t.parent
+        if not chain_ok:
+            continue
+        # 2. restworld-match for the whole chain (bone + ancestors)
+        ok = True
+        s2, t2 = b, tgt_arm.data.bones[b.name]
+        while s2 is not None:
+            ml_s, ml_t = s2.matrix_local, t2.matrix_local
+            la, ra, _ = ml_s.decompose()
+            lb, rb, _ = ml_t.decompose()
+            drot = 2.0 * math.acos(min(1.0, abs(ra.dot(rb))))
+            if (la - lb).length > tol_pos or drot > tol_rot_rad:
+                ok = False
+                break
+            s2, t2 = s2.parent, (t2.parent if t2.parent else None)
         if ok:
             out.add(b.name)
     return out
+
+
+def _rel(bone):
+    """The parent-relative REST matrix of ``bone``: ``I`` for the root,
+    else ``parent.matrix_local.inverted() @ bone.matrix_local``
+    (Blender's ``bone.matrix_local`` is the armature-space rest pose,
+    composed across the parent chain — NOT the parent-relative local)."""
+    par = bone.parent
+    if par is None:
+        return Matrix.Identity(4)
+    return par.matrix_local.inverted() @ bone.matrix_local
+
+
+def _pose_from_basis(parent_pose, bone, basis):
+    """The armature-space pose matrix of ``bone`` given a parent-relative
+    basis and the parent's armature-space pose (root: the basis itself)."""
+    if bone.parent is None:
+        return basis.copy()
+    return parent_pose @ basis
+
+
+def _basis_from_pose(parent_pose, bone, pose):
+    """The parent-relative basis that puts ``bone`` at the desired
+    armature-space ``pose``, given the parent's armature-space pose
+    (root: the pose itself)."""
+    if bone.parent is None:
+        return pose.copy()
+    return parent_pose.inverted() @ pose
 
 
 def _rest_data(arm):
     """(rest, rel, restworld) per bone name, from the REST
     ``bone.matrix_local`` (static, never evaluated):
       rest      bone.matrix_local (armature space)
-      rel       bone.matrix_local @ parent.matrix_local⁻¹ (root: I)
-      restworld composed rest world (root: rest; child: parent @ rel)
+      rel       _rel(b) — I for root, else parent⁻¹ @ child
+      restworld composed rest world (root: rest; child: parent @ rel).
+                By construction restworld == rest for every bone (the
+                self-check in b5_import_check asserts the invariant).
     """
     rest, rel, restworld = {}, {}, {}
     for b in arm.data.bones:
-        par = b.parent
         rest[b.name] = b.matrix_local.copy()
-        rel[b.name] = (Matrix.Identity(4) if par is None
-                       else b.matrix_local @ par.matrix_local.inverted())
-        restworld[b.name] = (rest[b.name].copy() if par is None
-                             else restworld[par.name] @ rel[b.name])
+        rel[b.name] = _rel(b)
+
+    def restworld_of(name):
+        if name in restworld:
+            return restworld[name]
+        b = arm.data.bones[name]
+        par = b.parent
+        if par is None:
+            w = rest[name]
+        else:
+            w = restworld_of(par.name) @ rel[name]
+        restworld[name] = w
+        return w
+
+    for b in arm.data.bones:
+        restworld_of(b.name)
     return rest, rel, restworld
 
 
@@ -454,7 +535,7 @@ def retarget_action(src_action, src_arm, target_arm, name, first, num,
     # so the source is read at local frame f while the target is
     # keyed at the absolute frame first+f.
     src_names = {b.name for b in src_arm.data.bones}
-    full_chain = _full_chain_bones(src_arm, target_arm)
+    full_chain = _exact_copy_bones(src_arm, target_arm)
     src_rest, src_rel, _ = _rest_data(src_arm)
     tgt_rest, tgt_rel, tgt_restworld = _rest_data(target_arm)
     tgt_order = _topo_order(target_arm)
