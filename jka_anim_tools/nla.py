@@ -435,20 +435,26 @@ def _rel(bone):
 
 
 def _pose_from_basis(parent_pose, bone, basis):
-    """The armature-space pose matrix of ``bone`` given a parent-relative
-    basis and the parent's armature-space pose (root: the basis itself)."""
+    """The armature-space pose matrix of ``bone`` given a pose-local
+    basis and the parent's armature-space pose:
+      root:  rest(bone) @ basis
+      child: parent_pose @ rel(bone) @ basis
+    ``basis`` is the pose-local delta (what ``pb.matrix_basis`` stores)."""
     if bone.parent is None:
-        return basis.copy()
-    return parent_pose @ basis
+        return bone.matrix_local @ basis
+    return parent_pose @ _rel(bone) @ basis
 
 
 def _basis_from_pose(parent_pose, bone, pose):
-    """The parent-relative basis that puts ``bone`` at the desired
-    armature-space ``pose``, given the parent's armature-space pose
-    (root: the pose itself)."""
+    """The pose-local basis (what ``pb.matrix_basis`` stores) that puts
+    ``bone`` at the desired armature-space ``pose``, given the parent's
+    armature-space pose:
+      root:  rest(bone).inverted() @ pose
+      child: rel(bone).inverted() @ parent_pose.inverted() @ pose
+    """
     if bone.parent is None:
-        return pose.copy()
-    return parent_pose.inverted() @ pose
+        return bone.matrix_local.inverted() @ pose
+    return _rel(bone).inverted() @ parent_pose.inverted() @ pose
 
 
 def _rest_data(arm):
@@ -487,36 +493,52 @@ def retarget_action(src_action, src_arm, target_arm, name, first, num,
     """Copy ``src_action`` (keyed on ``src_arm``) into a NEW action on
     ``target_arm`` named ``name``, with the g2 props + an NLA strip.
 
-    Per frame, per bone, in the TARGET's topological order:
-
-        W_t = M_t(parent_t) @ M_src(parent_src)⁻¹ @ W_src(bone)
-
-    (root bone: W_t = W_src). All matrices are armature-space pose
-    matrices, so object scale/parenting never enter.
-
-    The source is evaluated at action-local frame ``f`` (the RANGE
-    import keys 0..num-1); the target is keyed at ``first + f``.
-
     Two execution paths, no evaluated depsgraph reads (``pose_bone.matrix``
     is stale/unstable in ``--background`` — it is the root cause of the
     Sheng-retest fidelity divergence):
 
-    * full-chain bones (the entire ancestor chain matches name-for-name):
-      the source's keyed location + rotation_quaternion are copied
-      VERBATIM onto the target. Bit-exact — this is the form the GLA
-      importer keyed and the exporter re-samples, so the re-exported GLA
-      round-trips unchanged.
-    * divergent-chain bones (the IK rig's finger chains: j2 under j1,
-      not the hand): the world formula above, with every read composed
-      from keyed fcurve locals + rest ``matrix_local`` (pure math).
-      ``M_t(parent_t)`` is the target parent's world computed earlier in
-      this same pass (topological order); a parent absent from the
-      source (an IK control) falls back to its rest world.
+    * full-chain bones (see ``_exact_copy_bones``): the source's keyed
+      location + rotation_quaternion are copied VERBATIM onto the target.
+      Bit-exact — this is the form the GLA importer keyed and the
+      exporter re-samples, so the re-exported GLA round-trips unchanged.
+    * divergent-chain bones: the desired target pose is computed directly
+      in the target's armature space — per engine bone E,
+
+        A_t = T.matrix_world.inverted() @ S.matrix_world @ A_src(E)
+
+      (S = the throwaway armature object, T = the target — object scale/
+      parenting never enters, both are armature-space poses). The pose is
+      then written via the mode-aware ``pb.matrix_basis`` — never the
+      stale/evaluated ``pb.matrix`` setter. For a child bone, the
+      parent-relative basis is
+
+        basis = _basis_from_pose(parent_pose, bone, A_t)
+
+      where ``parent_pose`` is the parent's armature-space pose computed
+      in this same pass (or the parent's stored ``matrix_basis`` if it
+      was not set this frame); root: ``basis = A_t``. Unit scale is
+      forced. Quaternion continuity is kept per bone (the previous
+      frame's quaternion is retained; negate if it flips sign).
 
     Bones of the target that do not exist in the source (IK controls)
-    are never touched. Keys are location + rotation_quaternion — the
-    importer's keyform, one key per frame.
+    are never touched. The source is read at action-local frame ``f``
+    (the RANGE import keys 0..num-1); the target is keyed at absolute
+    frames ``first..first+num-1``. Keys are the location channel plus
+    the rotation channel matching the bone's rotation_mode — QUATERNION
+    -> rotation_quaternion, EULER family -> rotation_euler. AXIS_ANGLE
+    is refused up front (Blender 5.3.0 does not propagate the pose
+    through ``matrix_basis`` for that mode — keying it would produce a
+    pose the evaluator ignores).
     """
+    # rotation-mode guard — fail fast, before any key is written
+    for pb in target_arm.pose.bones:
+        if pb.rotation_mode == 'AXIS_ANGLE':
+            raise JkaError(
+                f"bone {pb.name!r} on the target rig uses rotation_mode "
+                "'AXIS_ANGLE' — Blender 5.3.0 propagates neither location "
+                "nor rotation through matrix_basis for that mode, so "
+                "keying it would produce a pose the evaluator ignores. "
+                "Use 'QUATERNION' (or an EULER mode) on the target rig.")
     scene = bpy.context.scene
     ad = target_arm.animation_data or target_arm.animation_data_create()
     ad.use_nla = True
@@ -545,14 +567,24 @@ def retarget_action(src_action, src_arm, target_arm, name, first, num,
     # the timeline/export entirely.
     scene.frame_start = int(first)
     scene.frame_end = int(first) + int(num) - 1
+
+    # Desired target pose per bone, in the TARGET's armature space: the
+    # source bone's world pose (rest-chain composed, object-transform
+    # included) re-based through the target's world matrix.
+    src_world_mat = src_arm.matrix_world
+    tgt_world_inv = target_arm.matrix_world.inverted()
+    tgt_pose_bones = {pb.name: pb for pb in tgt_order}
+    # per-bone previous-frame quaternion / euler — continuity (non-exact path)
+    prev_quats = {}
+    prev_eulers = {}
+
     for f in range(int(num)):
         frame = int(first) + f
-        scene.frame_set(f)
         memo = {}
 
-        def src_world(bname):
-            """The source bone's pose world at local frame ``f`` —
-            composed from keyed locals + rest, no evaluation."""
+        def src_pose(bname):
+            """The source bone's armature-space pose at local frame ``f`` —
+            (rest-chain composition of the keyed pose) — no evaluation."""
             if bname in memo:
                 return memo[bname]
             loc = _fc_value(src_action, bname, "location", f)
@@ -564,7 +596,7 @@ def retarget_action(src_action, src_arm, target_arm, name, first, num,
             b = src_arm.data.bones[bname]
             par = b.parent
             w = (src_rest[bname] @ P if par is None
-                 else src_world(par.name) @ src_rel[bname] @ P)
+                 else src_pose(par.name) @ src_rel[bname] @ P)
             memo[bname] = w
             return w
 
@@ -575,7 +607,10 @@ def retarget_action(src_action, src_arm, target_arm, name, first, num,
                 continue  # IK control — never touched
             par_t = pb.bone.parent
             par_t_name = par_t.name if par_t else None
-            if bname in full_chain:
+            if bname in full_chain and pb.rotation_mode == 'QUATERNION':
+                # exact path — verbatim copy (bit-exact) — QUATERNION
+                # bones only; a non-quaternion target bone routes through
+                # the non-exact path below, which keys the matching channel
                 loc = _fc_value(src_action, bname, "location", f)
                 quat = _fc_value(src_action, bname,
                                  "rotation_quaternion", f)
@@ -588,26 +623,57 @@ def retarget_action(src_action, src_arm, target_arm, name, first, num,
                      else tgt_world.get(par_t_name,
                                         tgt_restworld[par_t_name])
                      @ tgt_rel[bname] @ P)
+                tgt_world[bname] = w
+                continue
+
+            # non-exact path — match the engine bone's pose directly
+            w_src = src_pose(bname)
+            if w_src is None:
+                continue
+            desired = tgt_world_inv @ src_world_mat @ w_src
+            if par_t_name is None:
+                basis = _basis_from_pose(None, pb.bone, desired)
             else:
-                w_src = src_world(bname)
-                if w_src is None:
-                    continue
-                if par_t_name is None:
-                    w = w_src
-                else:
-                    sb = src_arm.data.bones[bname]
-                    src_par_name = sb.parent.name if sb.parent else None
-                    m_par_src = (src_world(src_par_name) if src_par_name
-                                 else Matrix.Identity(4))
-                    m_par_t = tgt_world.get(par_t_name,
-                                            tgt_restworld[par_t_name])
-                    w = m_par_t @ m_par_src.inverted() @ w_src
-                pb.matrix = w
-            tgt_world[bname] = w
+                parent_pose = tgt_world.get(par_t_name)
+                if parent_pose is None:
+                    # not set this frame — the parent's CURRENT pose
+                    # (rest @ the stored basis — the IK control's own
+                    # rest/last position)
+                    parent_pose = (tgt_pose_bones[par_t_name].bone.matrix_local
+                                   @ tgt_pose_bones[par_t_name].matrix_basis)
+                basis = _basis_from_pose(parent_pose, pb.bone, desired)
+            pb.matrix_basis = basis
+            pb.scale = (1.0, 1.0, 1.0)
+            if pb.rotation_mode == 'QUATERNION':
+                # quaternion continuity — keep the previous frame's
+                # quaternion sign (negate if it flips)
+                q = pb.rotation_quaternion.copy()
+                prev = prev_quats.get(bname)
+                if prev is not None and q.dot(prev) < 0.0:
+                    q = Quaternion((-q.w, -q.x, -q.y, -q.z))
+                    pb.rotation_quaternion = q
+                prev_quats[bname] = q
+            else:
+                # EULER family — the matching channel, from the desired
+                # quaternion with the previous frame's euler as the
+                # continuity reference (spec step 5); never key
+                # rotation_quaternion on a non-quaternion bone
+                q = basis.to_quaternion().normalized()
+                prev_euler = prev_eulers.get(bname)
+                euler = q.to_euler(pb.rotation_mode, prev_euler)
+                pb.rotation_euler = euler
+                prev_eulers[bname] = euler
+            tgt_world[bname] = desired
+
         for pb in tgt_order:
-            if pb.name in tgt_world:
-                pb.keyframe_insert('location', frame=frame)
+            bname = pb.name
+            if bname not in tgt_world:
+                continue
+            pb.keyframe_insert('location', frame=frame)
+            if pb.rotation_mode == 'QUATERNION':
                 pb.keyframe_insert('rotation_quaternion', frame=frame)
+            else:  # EULER family — never key the quaternion channel
+                pb.keyframe_insert('rotation_euler', frame=frame)
         bpy.context.view_layer.update()
 
     # keep the imported action ACTIVE on the target (the reference load
