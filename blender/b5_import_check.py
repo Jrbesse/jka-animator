@@ -129,9 +129,8 @@ def main():
     run1 = next((s for s in segs if s[0] == "BOTH_RUN1"), None)
     if run1 is None:
         raise SystemExit(f"BOTH_RUN1 missing from the {character} cfg")
-    run1_i = next(i for i, s in enumerate(segs) if s[0] == "BOTH_RUN1")
     p.target_arm = "AUTO"  # resolver default: the working skeleton
-    p.imp_segment = str(run1_i)
+    p.imp_search = "BOTH_RUN1"
     fs0, fe0 = scene.frame_start, scene.frame_end
     ret = bpy.ops.jka_anim.anim_import()
     check("1b", "scene frame range unchanged by the import (T1.5)",
@@ -204,7 +203,7 @@ def main():
     #    rig. Expect CANCELLED, no new action, no strip on the rig, and
     #    the pre-existing BOTH_RUN1 action (check 1) left untouched.
     p.target_arm = ik.name
-    p.imp_segment = str(run1_i)
+    p.imp_search = "BOTH_RUN1"
     try:
         ret = bpy.ops.jka_anim.anim_import()
         refusal = None
@@ -264,7 +263,7 @@ def main():
     #    export skeleton (AUTO resolves to the working skeleton; the
     #    IK rig refusal is check 4's job)
     p.target_arm = "AUTO"
-    p.imp_segment = str(run1_i)
+    p.imp_search = "BOTH_RUN1"
     ret = bpy.ops.jka_anim.anim_import()
     n_names = len([a for a in bpy.data.actions if a.name.startswith("BOTH_RUN1")])
     ract = bpy.data.actions.get("BOTH_RUN1")

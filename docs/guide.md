@@ -162,9 +162,11 @@ working skeleton (the export mirror) as a keyed action:
    Saber accept any armature (e.g. the IK rig); they key actions
    directly, like the finger presets. The dropdown lists every armature
    in the scene (`skeleton_root`, `IK_Rig`, or any other rig).
-2. **Segment** — pick a loaded segment (Load in the Segments box
-   first). **Import segment into rig** pulls the segment's frame range
-   from the character's GLA (the derived reference GLA) and
+2. **Search** — type a loaded segment's name or a substring (Load in
+   the Segments box first; the box shows a match count and refuses an
+   ambiguous or empty query — refine it). **Import** pulls the
+   segment's frame range from the character's GLA (the derived reference
+   GLA) and
    creates:
    - an **action named exactly like the segment** with the cfg's
      loop/fps in its `g2_sequence_prop` (the exporter reads them

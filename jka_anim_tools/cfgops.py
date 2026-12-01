@@ -630,8 +630,8 @@ class JKA_OT_MirrorPreview(bpy.types.Operator):
 
 
 class JKA_OT_AnimImport(bpy.types.Operator):
-    """Import the picked segment (or the typed custom range) from the
-    character's GLA as a new action on the target rig"""
+    """Import the segment the search box picks (or the typed custom
+    range) from the character's GLA as a new action on the target rig"""
     bl_idname = "jka_anim.anim_import"
     bl_options = {'REGISTER', 'UNDO'}
     bl_label = "Import animation"
@@ -643,26 +643,15 @@ class JKA_OT_AnimImport(bpy.types.Operator):
 
     custom: bpy.props.BoolProperty(
         name="Custom range", default=False,
-        description="Import the typed custom range instead of the picked "
-                    "segment")
+        description="Import the typed custom range instead of the "
+                    "search-box pick")
 
     def execute(self, context):
         p = _p(context)
         try:
             _need_cfg(p)
-            # "" survives only in stale saved files; "CUSTOM" is the
-            # live sentinel (RNA drops empty enum ids).
-            use_segment = (not self.custom) and \
-                p.imp_segment not in ("", "CUSTOM")
-            if use_segment:
-                try:
-                    i = int(p.imp_segment)
-                except ValueError:
-                    raise JkaError("no segment picked (Import box)")
-                if not p.segments or not (0 <= i < len(p.segments)):
-                    raise JkaError(
-                        "segment selection is stale — press Load (Segments)")
-                seg = p.segments[i]
+            if not self.custom:
+                seg = anims.resolve_import_search(p.segments, p.imp_search)
                 name = seg.name
                 first, num = int(seg.first_frame), int(seg.num_frames)
                 loop, fps = seg.expected_props()
@@ -670,7 +659,8 @@ class JKA_OT_AnimImport(bpy.types.Operator):
                 name = p.imp_name.strip()
                 if not name:
                     raise JkaError(
-                        "pick a segment, or give the custom import a name")
+                        "type a segment name (Search box), or give the "
+                        "custom import a name")
                 first, num = int(p.imp_first), int(p.imp_frames)
                 if num < 1:
                     raise JkaError("the custom range needs at least 1 frame")

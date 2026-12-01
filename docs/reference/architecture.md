@@ -61,7 +61,7 @@ headless scripts never re-derive what the core already does.
 | `common.py` | no | Names, modes, `JkaError`. |
 | `paths.py` | no | Export path shaping/validation. |
 | `animkit_bridge.py` | no | Runtime loader for the animkit package. |
-| `anims.py` | no | cfg authoring core: segments load/add/save, events load/add/remove/save (validate-on-write), saber validation/presets — over animkit's cfg layer. |
+| `anims.py` | no | cfg authoring core: segments load/add/save, events load/add/remove/save (validate-on-write), saber validation/presets, the search-box import resolver (`resolve_import_search`) — over animkit's cfg layer. |
 | `checkop.py` | no | animkit-check core: `resolve_char_dir`, `check_dir` → `CheckResult(lines())`. A crash inside animkit's check is a `JkaError` (tool bug), never a finding. |
 | `fingers.py` | no | The finger preset tables (hand-relative joint matrices) + the grasp slerp. |
 | `nla.py` | yes | Armature / NLA track / strip glue; the `g2_sequence_prop` (loop bool + fps) read/write. |

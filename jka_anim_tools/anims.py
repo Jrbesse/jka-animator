@@ -18,6 +18,39 @@ from .common import JkaError
 # Paths
 # ---------------------------------------------------------------------------
 
+def resolve_import_search(segments, query):
+    """The segment the Import box's search box picks: exact name first,
+    else a unique substring match.
+
+    Refuses (JkaError) on an empty query, zero matches, or multiple
+    matches — naming the candidates — never imports the wrong thing.
+
+    ``segments`` is any iterable of objects with a ``.name`` attribute
+    (the scene's JkaAnim_Segment collection, or a test fixture).
+    """
+    segs = list(segments)
+    if not segs:
+        raise JkaError("no segments loaded — press Load in the Segments box")
+    q = query.strip()
+    if not q:
+        raise JkaError(
+            "type a segment name or a substring (Animation box)")
+    q_lower = q.lower()
+    exact = [s for s in segs if s.name.lower() == q_lower]
+    if len(exact) == 1:
+        return exact[0]
+    matches = [s for s in segs if q_lower in s.name.lower()]
+    if len(matches) == 1:
+        return matches[0]
+    if len(matches) > 1:
+        candidates = ", ".join(s.name for s in matches[:8])
+        extra = f" (+{len(matches) - 8} more)" if len(matches) > 8 else ""
+        raise JkaError(
+            f"{len(matches)} segments match '{q}' — refine the search: "
+            f"{candidates}{extra}")
+    raise JkaError(f"no loaded segment matches '{q}'")
+
+
 def cfg_path(basepath, character, kind):
     """basepath/models/players/<character>/<kind>.cfg (kind: animation|animevents)."""
     return os.path.join(basepath, "models", "players", character, kind + ".cfg")

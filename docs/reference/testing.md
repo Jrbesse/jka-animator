@@ -9,7 +9,7 @@ the end.
 `tests/` — run in CI on every push and release:
 
 ```
-python -m unittest tests.test_anims tests.test_checkop tests.test_fingers
+python -m unittest tests.test_anims tests.test_checkop tests.test_fingers tests.test_resolve
 python tests/test_paths.py        # standalone script (sys.exit style), NOT a unittest module
 ```
 
@@ -18,7 +18,8 @@ python tests/test_paths.py        # standalone script (sys.exit style), NOT a un
 | `test_anims.py` | 17 | the cfg core: segment load/add/save, event add/remove/save (validate-on-write), saber validation/presets — over the animkit fixtures (`JKA_ANIMKIT_DIR`). |
 | `test_checkop.py` | 13 | the check core: `resolve_char_dir` (character OR skeleton dir), `CheckResult.lines()` ordering (summary first, then errors, then warnings), crash-is-a-tool-bug (a corrupt-GLA test mutates the header `numBones` @ offset 84). |
 | `test_fingers.py` | 13 | the preset tables: hand-relative form, the FIST left-side mirror law (exact), the GRASP slerp midpoint, apply-matrix composition. |
-| `test_paths.py` | 16 | export path shaping/validation (the in-base-path rule, base-relative naming) + the `derive_*` helpers (basepath derivation walking up to `models/players`, reference-GLA + export-path derivation, errors naming the missing piece). |
+| `test_paths.py` | 19 | export path shaping/validation (the in-base-path rule, base-relative naming) + the `derive_*` helpers (basepath derivation walking up to `models/players`, reference-GLA + export-path derivation, errors naming the missing piece). |
+| `test_resolve.py` | 10 | the Import box's search-box resolver (`anims.resolve_import_search`): exact-match wins, unique-substring pick, multiple-match refusal (candidates listed, capped at 8 + count), zero-match refusal, empty-query / empty-segments refusal, case-insensitivity, duplicate-exact refusal. |
 
 **Never run `python -m unittest discover tests`** — `test_paths.py` is a
 standalone script with a module-level `sys.exit`, and discover dies on it.
@@ -27,6 +28,7 @@ Run it directly, and the rest by module name.
 Test hygiene: ops that SAVE write into scratch fixture copies, so each
 test gets a **fresh scratch dir** (`setUp`, not `setUpClass`) — a shared
 class dir leaks edits between tests and the counts drift mysteriously.
+The search-box resolver is pure-Python, no fixture dir required.
 
 ## 2. The B1 byte-identical E2E gate (the export path)
 

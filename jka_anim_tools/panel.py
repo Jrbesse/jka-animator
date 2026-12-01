@@ -154,19 +154,14 @@ def _target_arm_items(prop, context):
     return items
 
 
-def _imp_segment_items(prop, context):
-    """The Import box's segment dropdown: the custom sentinel (id
-    'CUSTOM') + every loaded segment (id = collection index).
-    NOTE: RNA drops EMPTY enum ids — the sentinel carries a real id."""
-    if hasattr(prop, "scene"):
-        context = prop
-    p = context.scene.jka_anim
-    items = [("CUSTOM", "(custom range below)", "")]
-    for i, s in enumerate(p.segments):
-        items.append((str(i),
-                      f"{s.name}  {s.first_frame}..{s.first_frame + s.num_frames - 1}",
-                      ""))
-    return items
+def _imp_match_count(p):
+    """How many loaded segments match the import search box (0 when
+    the query is empty) — the Animation box's match label. Display
+    only; the pick itself happens in the operator (anims.resolve_import_search)."""
+    q = p.imp_search.strip().lower()
+    if not q:
+        return 0
+    return sum(1 for s in p.segments if q in s.name.lower())
 
 
 def _matched_segments(p):
@@ -305,11 +300,12 @@ class JkaAnim_PropGroup(bpy.types.PropertyGroup):
         name="Rig target", items=_target_arm_items, default=0,
         description="The armature Jump / Saber / Import act on. Default "
                     "(auto): the working skeleton (skeleton_root)")
-    imp_segment: bpy.props.EnumProperty(
-        name="Segment", items=_imp_segment_items,
-        description="The animation.cfg segment to import (its frames come "
-                    "from the character's GLA); empty = the custom range "
-                    "below")
+    imp_search: bpy.props.StringProperty(
+        name="Search",
+        description="A segment name or substring — e.g. 'BOTH_RUN1' or "
+                    "'sprint'. An exact match wins; a unique substring "
+                    "is picked; multiple matches are refused (the "
+                    "candidates are listed); nothing matches -> error")
     imp_name: bpy.props.StringProperty(name="Name")
     imp_first: bpy.props.IntProperty(name="First", default=0, min=0)
     imp_frames: bpy.props.IntProperty(name="Frames", default=20, min=1)
@@ -438,9 +434,26 @@ class JKA_PT_Main(bpy.types.Panel):
         box.prop(p, "target_arm", text="Rig target")
         _op(box, "jka_anim.mirror_preview", icon='EYE_OVERLAY',
             text="Preview on export skeleton")
-        box.prop(p, "imp_segment", text="Segment")
+        if p.segments:
+            row = box.row(align=True)
+            row.prop(p, "imp_search", text="Search")
+            q = p.imp_search.strip()
+            n = _imp_match_count(p)
+            if not q:
+                box.label(text="type a segment name or substring",
+                          icon='INFO')
+            elif n == 0:
+                box.label(text="no match", icon='ERROR')
+            elif n == 1:
+                box.label(text="1 match — import", icon='CHECKMARK')
+            else:
+                box.label(text=f"{n} matches — refine the search",
+                          icon='INFO')
+        else:
+            box.label(text="no segments loaded — press Load (Segments)",
+                      icon='INFO')
         _op(box, "jka_anim.anim_import", icon='IMPORT',
-            text="Import segment into rig")
+            text="Import")
         box.label(text="Or a custom range (not in the cfg):")
         row = box.row(align=True)
         row.prop(p, "imp_name", text="Name")

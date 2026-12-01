@@ -123,12 +123,14 @@ and report via `self.report()` and the Results collection.
 ### B2 — import (GLA → rig)
 
 **`jka_anim.anim_import`** — *Import animation* (two panel buttons:
-*Import segment into rig*, *Import custom range into rig*)
+*Import*, *Import custom range into rig*)
 - **Inputs:** the **Rig target** (`target_arm` — must be the skeleton
   object itself (`skeleton_root`); an IK control rig is refused), the
-  operator property `custom` (false = the picked `imp_segment`, true =
-  the typed custom range), `imp_segment` (a loaded Segments row; `""` =
-  custom), and for custom: `imp_name`, `imp_first`, `imp_frames`,
+  operator property `custom` (false = the **Search** box pick, true =
+  the typed custom range), `imp_search` (a loaded segment name or
+  substring; an exact match wins, a unique substring is picked,
+  multiple matches are refused with the candidates listed), and for
+  custom: `imp_name`, `imp_first`, `imp_frames`,
   `imp_fps`. The source GLA is the derived reference GLA (`ref_gla`
   override or `<base>/models/players/<char>/<char>.gla` / `model.gla` /
   stock `_humanoid`).
@@ -153,8 +155,11 @@ and report via `self.report()` and the Results collection.
     strips on every armature are removed first — no `NAME.001`; the
     purge happens before the import so a range error leaves the
     existing import untouched).
-- **Errors:** `no segments loaded — press Load in the Segments box`
-  (via the stale-selection guard); `give the custom import a name`;
+- **Errors:** `no segments loaded — press Load in the Segments box`;
+  `type a segment name or a substring (Animation box)`;
+  `no loaded segment matches '<q>'`; the multiple-match refusal
+  (`N segments match '<q>' — refine the search: <names>`);
+  `give the custom import a name`;
   `the custom range needs at least 1 frame`; `frames A..B are outside
   the GLA (it holds N)`; the target-not-a-skeleton refusal.
 
@@ -259,7 +264,7 @@ headless scripts use the same values via the CLI).
 | `evt_new_data` | string | Space-separated data fields (the panel prints the layout). |
 | `saber_preset` | enum (re-read from cfg each redraw) | Guard + one attack per style. |
 | `target_arm` | enum (armature objects; scene UI state) | The **Rig target** for Jump / Saber / Import. Stored id = the armature object name; a stale id (renamed/deleted) is healed to the default at draw. Default resolution: `skeleton_root` (the working skeleton), else the first armature. The import refuses any target that is not the skeleton object itself (IK control rig — see the import section). |
-| `imp_segment` | enum (`""` + loaded segments) | The Import box's segment pick; `""` = the custom range below. |
+| `imp_search` | string | The Import box's search query — exact name wins, a unique substring is picked, multiple matches are refused with the candidates listed. |
 | `imp_name` / `imp_first` / `imp_frames` / `imp_fps` | string / `0` / `20` / `20` | The custom-range import fields (name, first frame, frame count, fps). |
 | `marker_offset` | int, `0` | Frames added to each timeline marker's first frame (0-based by default; 1 for 1-based work). |
 | `results` | collection of `JkaAnim_Result` | `text` + `is_error` — every operator's output. |
