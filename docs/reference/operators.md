@@ -3,36 +3,15 @@
 Complete reference for the add-on's registered classes, verified against
 the live registry: `packaging/b4_register_smoke.py` run on a freshly
 built release zip (Blender 5.3.0, `--factory-startup`) reports
-**15/15 operators + panel `JKA_PT_Main` registered**, unregister clean.
+**13/13 operators + panel `JKA_PT_Main` registered**, unregister clean.
 
-All 15 operators live in the `jka_anim` sub-block. Operators are thin
+All 13 operators live in the `jka_anim` sub-block. Operators are thin
 delegates: they read the scene properties below, call the bpy-free core,
 and report via `self.report()` and the Results collection.
 
-## The 15 operators
+## The 13 operators
 
-### B1 — reference, rig, export
-
-**`jka_anim.load_reference`** — *Load reference GLA*
-- **Inputs:** `ref_gla` (base-relative or absolute .gla; default
-  `models/players/_humanoid/_humanoid.gla`), the shared `basepath` (if
-  empty it is derived from `ref_gla` — walk up to the folder containing
-  `models/players`), `ref_mode` (`RANGE`/`CFG`/`ALL`/`NONE` — session-only,
-  never persisted; defaults to RANGE because CFG still takes 30+ min on
-  stock `_humanoid`), `ref_start`,
-  `ref_frames` (RANGE mode), `addon_dir` (only if jediacademy is not
-  installed).
-- **Effect:** imports the reference GLA as a fresh armature named
-  `reference_humanoid` (renames anything out of the `skeleton_root`
-  name trap first); it animates independently, the rig is untouched.
-  Afterwards the reference is re-aligned to the rig mirror's world
-  transform (identity parent-inverse) — a replacement model's
-  `scene_root` convention rotation cannot leave it on the wrong plane.
-  In CFG mode the first strip's action becomes the armature's
-  `data_action` so the keys are visible.
-- **Errors:** any import failure surfaces as the jediacademy/animkit
-  message via `JkaError`; the base-path derivation errors name the
-  missing piece.
+### B1 — rig, export
 
 **`jka_anim.prep_rig`** — *Prep rig for export*
 - **Inputs:** none (the scene's `skeleton_root` mirror armature).
@@ -139,54 +118,39 @@ and report via `self.report()` and the Results collection.
 
 **`jka_anim.anim_import`** — *Import animation* (two panel buttons:
 *Import segment into rig*, *Import custom range into rig*)
-- **Inputs:** the **Rig target** (`target_arm`), the operator property
-  `custom` (false = the picked `imp_segment`, true = the typed custom
-  range), `imp_segment` (a loaded Segments row; `""` = custom), and for
-  custom: `imp_name`, `imp_first`, `imp_frames`, `imp_fps`. The source
-  GLA is the derived reference GLA (`ref_gla` override or
-  `<base>/models/players/<char>/<char>.gla` / `model.gla` / stock
-  `_humanoid`).
-- **Effect:** RANGE-imports the frame range via the jediacademy
-  importer onto a throwaway `skeleton_root` (renaming the working
-  mirror to `rig_armature` first when it still wears the name), then
-  retargets the imported action onto the target rig:
-  - bones whose ENTIRE ancestor chain matches name-for-name AND whose
-    rest pose matches (T1.2): the source's keyed `location` +
-    `rotation_quaternion` are copied **verbatim** — bit-exact (QUATERNION
-    bones only; a non-quaternion target bone routes through the
-    non-exact path), so the re-exported GLA round-trips unchanged;
-  - bones where the target's chain differs: the engine bone's world pose
-    is re-based onto the target — per frame, per bone, in the target's
-    topological order, `A_t = T.matrix_world.inverted() @
-    S.matrix_world @ A_src(E)`, written through `pb.matrix_basis` (never
-    the stale/evaluated `pb.matrix` setter), with quaternion continuity
-    per bone and the bone's own rotation mode (`rotation_quaternion` for
-    QUATERNION bones, `rotation_euler` for the EULER family — AXIS_ANGLE
-    is refused up front);
-  - target-only bones (IK controls) are never touched;
-  - a new action named exactly like the segment (or the typed name)
-    with the cfg's loop/fps in `g2_sequence_prop` (custom ranges:
-    loop=False, typed fps), keyed `location` + the rotation channel of
-    the bone's rotation mode, per frame at the absolute range frames;
-  - an NLA strip on the target; a timeline marker at the range's first
-    frame (deduped by name);
-  - the scene range is left untouched (T1.5): the import flags the range
-    through the **preview range** (`use_preview_range = True`,
+- **Inputs:** the **Rig target** (`target_arm` — must be the skeleton
+  object itself (`skeleton_root`); an IK control rig is refused), the
+  operator property `custom` (false = the picked `imp_segment`, true =
+  the typed custom range), `imp_segment` (a loaded Segments row; `""` =
+  custom), and for custom: `imp_name`, `imp_first`, `imp_frames`,
+  `imp_fps`. The source GLA is the derived reference GLA (`ref_gla`
+  override or `<base>/models/players/<char>/<char>.gla` / `model.gla` /
+  stock `_humanoid`).
+- **Effect:** RANGE-imports the frame range **directly onto the target
+  skeleton** (no overlay, no throwaway armature, no rename dance, no
+  probe/copy — the target is the export skeleton itself), then:
+  - renames the imported action to the segment's name (or the typed
+    name) with the cfg's loop/fps in `g2_sequence_prop` (custom ranges:
+    loop=False, typed fps); the importer keys the action action-local
+    (0..frames-1);
+  - the target's previous active action is kept (the scene's previous
+    `ad.action` is restored after the strip lands — the strip plays the
+    import while the active action is the user's); the import flags the
+    range through the **preview range** (`use_preview_range = True`,
     `frame_preview_start = first`, `frame_preview_end = first + frames - 1`)
     instead of overwriting `frame_start`/`frame_end` — the exporter
     reads the scene range and has its own `exp_frame_start`/`exp_frame_end`
     override fields;
-  - the target's **previous active action is restored** after the strip
-    lands (the strip plays the import; the user's action is not
-    replaced) — if there was none, there is none;
+  - a timeline marker at the range's first frame (deduped by name);
   - the playhead lands on the segment's first frame.
   - **Re-import replaces** the existing action of the same name (its
-    strips on every armature are removed first — no `NAME.001`).
+    strips on every armature are removed first — no `NAME.001`; the
+    purge happens before the import so a range error leaves the
+    existing import untouched).
 - **Errors:** `no segments loaded — press Load in the Segments box`
   (via the stale-selection guard); `give the custom import a name`;
   `the custom range needs at least 1 frame`; `frames A..B are outside
-  the GLA (it holds N)`; the name-dance collision `both 'skeleton_root'
-  and 'rig_armature' objects exist`.
+  the GLA (it holds N)`; the target-not-a-skeleton refusal.
 
 **`jka_anim.markers_from_segments`** — *Markers from segments*
 - **Inputs:** the loaded Segments, `marker_offset` (default 0 — the
@@ -234,8 +198,8 @@ Grasp / Fist / Open)
 ## The panel (`JKA_PT_Main`)
 
 3D view → sidebar (**N**) → category **JKA**. Boxes, top to bottom:
-**Base (set once — everything derives from it)**, **Reference
-(matching)**, **Rig**, **Export GLA**, **Segments (animation.cfg)**,
+**Base (set once — everything derives from it)**, **Rig**, **Export GLA**,
+**Segments (animation.cfg)**,
 **Animation (import into a rig)**, **Labels (timeline markers)**,
 **Events (animevents.cfg)**, **Check (Base Path + Character)**,
 **Fingers (12 bones: d1/d2/d4 x j1/j2 per hand)**, **Saber
@@ -259,10 +223,7 @@ headless scripts use the same values via the CLI).
 |----------|----------------|---------|
 | `basepath` | dir, `""` | The ONE mod folder — the directory that contains `models/players`. Set once; the reference GLA, export output, in-GLA name, cfgs and check all derive from it. |
 | `character` | string, `_humanoid` | The folder under `models/players` (a real character or `_humanoid`). |
-| `ref_gla` | file, `""` | Reference .gla (base-relative or absolute). Empty = derive: `<base>/models/players/<character>/<character>.gla` when present, else the NPC convention `model.gla`, else the stock `_humanoid` GLA. |
-| `ref_mode` | enum, `RANGE` | `RANGE` / `CFG` / `ALL` / `NONE` (see guide §3.1). Session-only — never written to settings.json, and a stale persisted value is ignored on restore. |
-| `ref_start` | int, `0` | Range mode: first frame. |
-| `ref_frames` | int, `240` | Range mode: frame count. |
+| `ref_gla` | file, `""` | Import source GLA (base-relative or absolute). Empty = derive: `<base>/models/players/<character>/<character>.gla` when present, else the NPC convention `model.gla`, else the stock `_humanoid` GLA. |
 | `exp_ref` | string, `models/players/_humanoid/_humanoid.gla` | Base-relative reference GLA (bone indices). |
 | `exp_custom_frames` | bool, off | Off = scene frame range; on = the two fields below. |
 | `exp_frame_start` / `exp_frame_end` | int, `0` / `239` | Custom export range. |
@@ -282,7 +243,7 @@ headless scripts use the same values via the CLI).
 | `evt_new_key` | int, `0` | Key frame, relative to the segment start. |
 | `evt_new_data` | string | Space-separated data fields (the panel prints the layout). |
 | `saber_preset` | enum (re-read from cfg each redraw) | Guard + one attack per style. |
-| `target_arm` | enum (armature objects; scene UI state) | The **Rig target** for Jump / Saber / Import. Stored id = the armature object name; a stale id (renamed/deleted) is healed to the default at draw. Default resolution: `skeleton_root` / `rig_armature` (the working skeleton, under either name), else the first armature. |
+| `target_arm` | enum (armature objects; scene UI state) | The **Rig target** for Jump / Saber / Import. Stored id = the armature object name; a stale id (renamed/deleted) is healed to the default at draw. Default resolution: `skeleton_root` (the working skeleton), else the first armature. The import refuses any target that is not the skeleton object itself (IK control rig — see the import section). |
 | `imp_segment` | enum (`""` + loaded segments) | The Import box's segment pick; `""` = the custom range below. |
 | `imp_name` / `imp_first` / `imp_frames` / `imp_fps` | string / `0` / `20` / `20` | The custom-range import fields (name, first frame, frame count, fps). |
 | `marker_offset` | int, `0` | Frames added to each timeline marker's first frame (0-based by default; 1 for 1-based work). |

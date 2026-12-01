@@ -1,10 +1,9 @@
 # jka-animator — JKA Ghoul2 animation suite (Blender-native)
 
 A Blender add-on for authoring character animations for *Jedi Knight: Jedi
-Academy* (JKA) and OpenJK-based mods (JKA: Enhanced). It displays your
-character model, imports reference animations you can pose and keyframe over
-in Blender, exports engine-ready `.gla` files, and validates everything
-against the real engine rules before you ship it.
+Academy* (JKA) and OpenJK-based mods (JKA: Enhanced). It imports named animations onto the rig and exports engine-ready
+`.gla` files, and validates everything against the real engine rules before
+you ship it.
 
 If you have never touched JKA modding: think "Blender, but the file formats
 and the rules are the game's — and the add-on checks your work against them
@@ -13,11 +12,12 @@ this suite is the animation side.
 
 ## What you get
 
-One panel — 3D view → press **N** → **JKA** tab (the last tab) — 15
+One panel — 3D view → press **N** → **JKA** tab (the last tab) — 13
 operators, each a button for one verified flow step:
 
-- **Reference matching** — import any reference `.gla` into the scene and
-  scrub it while you pose the rig to match, frame by frame.
+- **Segment import** — import a named segment (or a custom frame range)
+  from the character's GLA directly onto the rig's skeleton; re-import
+  replaces the action.
 - **Segments** — the game's `animation.cfg` table in the panel: load, jump
   to, fix (loop/fps), and add segments with engine-exact semantics.
 - **Events** — `animevents.cfg` (footsteps, sounds, effects, pushes) with
@@ -61,7 +61,7 @@ check output explained, troubleshooting — is in
 
 ```
                  jka_anim_tools (this repo, MIT)
-                 N-panel + 15 operators + shared core
+                 N-panel + 13 operators + shared core
                  ┌──────────────┴───────────────┐
                  │ calls its GLA import/export  │ imports at runtime
                  ▼ operators (installed addon)  ▼
@@ -98,7 +98,7 @@ Current release:
 | Path | What |
 |------|------|
 | `jka_anim_tools/` | The suite add-on (MIT): N-panel, operators, and the shared core. |
-| `blender/` | Headless automation face: thin CLI wrappers over the same core (`prepare_rig.py`, `load_reference.py`, check drivers). |
+| `blender/` | Headless automation face: thin CLI wrappers over the same core (`prepare_rig.py`, `b5_import_check.py`, check drivers). |
 | `packaging/` | Release build (`build_release.py`), the animkit pin (`animkit.lock`), the shipped-zip register smoke. |
 | `.github/workflows/` | Release CI: reusable build, CI on push, tag-driven releases. |
 | `docs/` | User guide + technical reference + rig analysis (`ik-rig/`) + panel screenshots. |
@@ -113,7 +113,7 @@ Current release:
   · the `.xsi` import pilot (`BOTH_WALK_MINIGUN`, in-engine verified) ·
   the 2026-11-20 review fixes (one base path, labeled panel, icon/
   operator compatibility on Blender 5.1/5.3, settings persistence,
-  reference-GLA plane alignment).
+  reference-GLA plane alignment, the named-animation import rework).
 - **Next (v0.3.0 candidate):** the 4 remaining `.xsi` segments + a panel
   import face for them; a segment-import progress indicator for Cfg-mode
   loads of big skeletons.

@@ -1,66 +1,30 @@
 """animimport — bring a NAMED animation (or a custom frame range) from the
-character's .gla onto any rig in the scene.
+character's .gla onto the rig's skeleton_root.
 
 The engine GLA import is the proven jediacademy `import_scene.gla` RANGE
-import (loadAnimations='RANGE', startFrame/numFrames): it keys a FRESH
-'skeleton_root' armature, one location + rotation_quaternion key per bone
-per frame, pose-local — which is exactly the form the GLA exporter re-samples
-(and what the working skeleton's pose is defined in).
+import (loadAnimations='RANGE', startFrame/numFrames): it keys the
+EXISTING skeleton_root object in place, one location + rotation_quaternion
+key per bone per frame, pose-local — at action-local frames 0..num-1.
 
 Flow:
-  1. free the name 'skeleton_root' (the working mirror, if it still wears
-     it, moves to 'rig_armature' — the same rename the reference load does)
-  2. RANGE-import the frame range -> throwaway armature + imported action
-  3. retarget_action: copy the action onto the TARGET rig (the panel's
-     'Rig target'; default the working skeleton). Same hierarchy => exact
-     copy; the IK rig's finger chains get re-aimed (j2 under j1, not the
-     hand), IK control bones untouched
-  4. timeline marker at the range's first frame (the in-plugin analogue
-     of the user's 'timeline markers from animation.cfg' script), NLA
-     strip, throwaway deleted
+  1. validate the range against the GLA (the engine holds numFrames)
+  2. purge the previous same-name action (the re-import replaces it)
+  3. RANGE-import the frame range — the importer reuses the existing
+     skeleton_root (it does not create a fresh armature)
+  4. rename the imported action to the segment name, write the g2 loop/fps
+  5. NLA strip (action-local 0..num-1 -> scene first..first+num-1), preview
+     range, timeline marker at the range's first frame, restore the scene
+     range/current + the previous active action (T1.5)
 
-bpy-only: the operator (cfgops.JKA_OT_AnimImport) and the headless CLI
-(blender/b5_import_check.py) are thin wrappers.
+bpy-only: the operator (cfgops.JKA_OT_AnimImport) and the headless
+border scripts are thin wrappers.
 """
 
 import bpy
 from pathlib import Path
 
 from . import addon_bridge, animkit_bridge, nla
-from .common import JkaError, MIRROR, RIG_NAME
-
-TMP_NAME = "_jka_import_tmp"
-
-
-# ---------------------------------------------------------------------------
-# Name hygiene
-# ---------------------------------------------------------------------------
-
-def free_mirror_name():
-    """Guarantee no OBJECT (and no armature data squatting the name) occupies
-    'skeleton_root', so the throwaway import creates a fresh one.
-
-    The working mirror, if it still wears the name, moves to
-    'rig_armature' (the same move refimport.move_rig_armature_away makes
-    for a reference load). Unlike that function this one is allowed to
-    run with the reference already present — importing must work in any
-    scene state, not only before the reference load.
-    """
-    obj = bpy.data.objects.get(MIRROR)
-    if obj is not None and obj.type == "ARMATURE":
-        if bpy.data.objects.get(RIG_NAME) is not None:
-            raise JkaError(
-                f"both {MIRROR!r} and {RIG_NAME!r} objects exist — "
-                "one of them should be the reference; load the reference "
-                "GLA first (it renames the mirror)")
-        obj.name = RIG_NAME
-        obj.data.name = RIG_NAME + "_data"
-    # armature DATA blocks squatting the object name (the IK rig's
-    # squat, or a reference whose data was never renamed) — the importer
-    # would key its animation onto that data.
-    for o in bpy.data.objects:
-        if o.type == "ARMATURE" and o.data.name == MIRROR:
-            o.data.name = o.name + "_data"
+from .common import JkaError, MIRROR
 
 
 # ---------------------------------------------------------------------------
@@ -77,33 +41,6 @@ def _ensure_importer(addon_dir):
     addon_bridge.ensure_addon(addon_dir, "import_scene.gla")
 
 
-def _imported_action(throw):
-    """The action the RANGE import keyed: the throwaway's active action,
-    or its NLA strip's action."""
-    ad = throw.animation_data
-    if ad is None:
-        raise JkaError("import created no animation data on the throwaway")
-    action = ad.action
-    if action is not None:
-        return action
-    for track in ad.nla_tracks:
-        for strip in track.strips:
-            if strip.action is not None:
-                return strip.action
-    raise JkaError(
-        "the import keyed no action on the throwaway armature — "
-        "check the frame range against the GLA")
-
-
-def _cleanup_throwaway(throw, action):
-    data = throw.data  # capture BEFORE the object removal dangles it
-    bpy.data.objects.remove(throw, do_unlink=True)
-    if action is not None and action.users == 0:
-        bpy.data.actions.remove(action)
-    if data is not None and data.users == 0:
-        bpy.data.armatures.remove(data)
-
-
 def _gl_frame_count(gla, animkit_dir):
     """Total frames in the GLA (validation for custom ranges)."""
     import importlib
@@ -116,30 +53,59 @@ def _gl_frame_count(gla, animkit_dir):
 def import_range(gla, target, name, first, num, loop, fps,
                  addon_dir="", animkit_dir="", context=None):
     """Import GLA frames ``first .. first+num-1`` as a new action on
-    ``target``. Returns (action, notes).
+    ``target`` (the scene's skeleton_root). Returns (action, notes).
 
     ``name`` is the action/marker name — the segment name for a named
     import, the user's choice for a custom range. ``loop``/``fps`` come
     from the segment for named imports (the exporter reads them off the
     action, exactly like the reference import does).
+
+    The import goes onto the EXISTING skeleton_root — the panel's 'Rig
+    target' is informational (AUTO picks it); a different resolved
+    target is refused up front, since the jediacademy RANGE importer
+    keys onto the object named skeleton_root and cannot key another
+    armature. The GLA importer keys action-local frames 0..num-1 and
+    never touches the scene range on the RANGE path; the T1.5 contract
+    is enforced regardless (scene range + previous active action are
+    restored in finally / after the strip).
     """
     context = context or bpy.context
     if num <= 0:
         raise JkaError(f"frame count must be positive (got {num})")
+    scene = context.scene
+    mirror = scene.objects.get(MIRROR)
+    if mirror is None or mirror.type != "ARMATURE":
+        raise JkaError("no 'skeleton_root' object in the scene — open the rig first")
+    if target is not mirror:
+        raise JkaError(
+            f"the import keys the existing '{MIRROR}' (the rig's export "
+            f"skeleton) — the picked target is '{target.name}'. Pick auto "
+            "(the skeleton) to import")
+
     total = _gl_frame_count(gla, animkit_dir)
     if first < 0 or first + num > total:
         raise JkaError(
             f"frames {first}..{first + num - 1} are outside the GLA "
             f"(it holds {total})")
 
-    free_mirror_name()
+    # Replace the previous same-name action — only AFTER validation, so a
+    # range error never destroys the existing import.
+    if nla.scene_action(name) is not None:
+        nla.purge_action(name)
+
     _ensure_importer(addon_dir)
-    # The GLA importer overwrites scene.frame_start/end/current — save
-    # and restore immediately (T1.5: 0.2.6 left the scene range in the
-    # importer's hands). Restored even when the import raises.
-    scene = bpy.context.scene
-    saved_range = (scene.frame_start, scene.frame_end,
-                   scene.frame_current)
+
+    # Save/restore the scene's frame range and current frame (T1.5:
+    # 0.2.6 left the scene range in the importer's hands — the RANGE
+    # path shouldn't move it, but nothing here takes that on faith).
+    saved_range = (scene.frame_start, scene.frame_end, scene.frame_current)
+    ad = mirror.animation_data
+    # The NLA strip plays the import (T1.5) — the previous active action
+    # is not replaced. Save it before the import (it may be rewound to
+    # the imported action by the importer's keyframe_insert).
+    prev_action = ad.action if ad is not None else None
+    prev_slot = (ad.action_slot if ad is not None and hasattr(ad, "action_slot")
+                 else None)
     try:
         bpy.ops.import_scene.gla(
             filepath=gla, basepath="", loadAnimations="RANGE",
@@ -147,23 +113,55 @@ def import_range(gla, target, name, first, num, loop, fps,
     finally:
         scene.frame_start, scene.frame_end, scene.frame_current = saved_range
 
-    throw = bpy.data.objects.get(MIRROR)
-    if throw is None or throw.type != "ARMATURE":
+    ad = mirror.animation_data
+    if ad is None:
         raise JkaError(
-            "the import did not create a throwaway "
-            f"{MIRROR!r} armature — check the GLA path: {gla}")
-    throw.name = TMP_NAME
-
-    src_action = _imported_action(throw)
+            "the import created no animation data on 'skeleton_root' — "
+            "check the frame range against the GLA")
+    action = ad.action
+    if action is None:
+        raise JkaError(
+            "the import created no action on 'skeleton_root' — check the "
+            "frame range against the GLA")
+    # Rename to the segment/name (the purge above removed the previous
+    # same-name action, so this cannot collide).
     try:
-        action, _strip, notes = nla.retarget_action(
-            src_action, throw, target, name, first, num, loop, fps)
+        action.name = name
     except Exception:
-        _cleanup_throwaway(throw, src_action)
-        raise
-    _cleanup_throwaway(throw, src_action)
+        raise JkaError(
+            "the imported action could not be renamed to the segment name")
+
+    nla.set_action_props(action, loop, fps)
+
+    # Save/restore the active action AFTER the strip exists: the NLA
+    # strip plays the import, so the active action returns to its
+    # previous value (None when there was none).
+    track, strip = nla.add_strip(mirror, action, int(first), int(num),
+                                 action_start=0)
+    if prev_action is None:
+        # slot cleared while the action is still assigned (5.3.0 rejects
+        # slot=None once the action is unassigned — purge_action's order)
+        if hasattr(ad, "action_slot"):
+            ad.action_slot = None
+        ad.action = None
+    else:
+        ad.action = prev_action
+        if hasattr(ad, "action_slot"):
+            if prev_slot is not None and hasattr(prev_action, "slots"):
+                ad.action_slot = prev_slot
+            else:
+                ad.action_slot = None
+
+    # Preview range (not the scene range — that's the export's own)
+    scene.use_preview_range = True
+    scene.frame_preview_start = int(first)
+    scene.frame_preview_end = int(first) + int(num) - 1
+    scene.frame_current = int(first)
 
     _add_marker(name, int(first))
+
+    notes = [f"action {name!r}: {num} frames on {mirror.name!r} "
+             f"(track {track.name!r})"]
     return action, notes
 
 

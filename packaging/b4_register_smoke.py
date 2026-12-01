@@ -65,13 +65,13 @@ print("loaded shipped addon from:", jka_anim_tools.__file__)
 
 jka_anim_tools.register()
 expected_ops = [
-    "jka_anim.load_reference", "jka_anim.prep_rig", "jka_anim.export_gla",
+    "jka_anim.prep_rig", "jka_anim.export_gla",
     "jka_anim.segments_load", "jka_anim.segment_jump",
     "jka_anim.segment_apply", "jka_anim.segment_add",
     "jka_anim.events_load", "jka_anim.event_add",
     "jka_anim.event_remove", "jka_anim.events_save",
     "jka_anim.saber_validate", "jka_anim.saber_preset_apply",
-    "jka_anim.mirror_preview",
+    "jka_anim.anim_import", "jka_anim.mirror_preview",
     "jka_anim.check_run", "jka_anim.finger_preset",
 ]
 missing = []

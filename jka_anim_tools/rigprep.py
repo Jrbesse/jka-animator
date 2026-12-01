@@ -12,30 +12,16 @@ collection" step, in memory only (verified S1, 2026-11-17).
 """
 import bpy
 
-from .common import MIRROR, RIG_NAME, REF_NAME, JkaError
+from .common import MIRROR, JkaError
 
 
 def find_mirror():
-    """Return the export armature, restoring the matched-session layout
-    (load_reference moves the mirror away so the importer can create a
-    fresh ``skeleton_root`` — put it back before exporting)."""
+    """Return the export armature — the scene's skeleton_root."""
     arm = bpy.data.objects.get(MIRROR)
-    if arm is None:
-        cand = bpy.data.objects.get(RIG_NAME)
-        if cand is None or cand.type != "ARMATURE":
-            raise JkaError(
-                f"no armature object named '{MIRROR}' found — is the IK rig "
-                "file open in this scene?")
-        ref = bpy.data.objects.get(REF_NAME)
-        if ref is not None and ref.data.name == MIRROR:
-            ref.data.name = REF_NAME + "_data"
-        cand.data.name = MIRROR
-        cand.name = MIRROR
-        print(f"jka_anim_tools: renamed '{RIG_NAME}' back to '{MIRROR}' "
-              "(matched-session layout from load_reference)")
-        arm = cand
-    if arm.type != "ARMATURE":
-        raise JkaError(f"'{MIRROR}' is not an armature")
+    if arm is None or arm.type != "ARMATURE":
+        raise JkaError(
+            f"no armature object named '{MIRROR}' found — is the IK rig "
+            "file open in this scene?")
     return arm
 
 
@@ -55,8 +41,8 @@ def strip_rig(arm=None):
         pb.rotation_mode = 'QUATERNION'
         pb.rotation_quaternion = (1.0, 0.0, 0.0, 0.0)
         pb.scale = (1.0, 1.0, 1.0)
-    # T1.6: if the preview toggle muted constraints (recorded in the
-    # property), the stored ids are now stale — delete the property.
+    # The preview toggle stores ids as strings; the constraints are gone
+    # now, so the stored ids are stale — delete the property.
     # In-memory only; never saves the .blend.
     if "jka_preview_muted" in arm:
         del arm["jka_preview_muted"]

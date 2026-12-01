@@ -6,9 +6,9 @@ Runs in `--background` Blender 5.3 on the JustJordyn IK-rig fixture
 and the IK rig: object 'IK_Rig', 64 bones with the chained finger
 hierarchy):
 
-  blender --background IKRIG.blend --factory-startup \
-      --python blender/b5_import_check.py -- \
-      --base /path/to/mod-folder --character rax_joris \
+  blender --background IKRIG.blend --factory-startup \\
+      --python blender/b5_import_check.py -- \\
+      --base /path/to/mod-folder --character rax_joris \\
       [--animkit-dir DIR] [--addon-dir DIR]
 
 (--character: the mod character whose data the import flows through.
@@ -20,21 +20,19 @@ Do NOT use assassin_droid — it has no JKA bearing and a non-canonical
 
 Checks (each via bpy.ops where the panel would; exit 0 +
 'B5 CHECK PASSED' when all hold):
-  0. rest-relative helpers: restworld == matrix_local for every bone
-     on the export skeleton and the IK rig (T1.1)
   1. named import into the working skeleton: BOTH_RUN1 -> action with
-     the cfg's g2 props, NLA strip on the mirror (the name dance
-     renamed it to 'rig_armature'), timeline marker at the first frame,
-     no throwaway left behind
+     the cfg's g2 props, NLA strip on the skeleton, timeline marker at
+     the first frame
   1b. scene frame range unchanged by the import (T1.5: no 0.2.6 side
      effect — the import must not overwrite frame_start/end)
-  2. fidelity: per-bone fcurve values on the target equal a fresh
-     direct RANGE import for every bone that shares its parent in both
-     rigs (the exact-copy path; tolerance for the matrix round-trip)
+  2. strip contract (T1.7 playback): the strip maps height action-local
+     0..num-1 to scene first..first+num-1 — the action is keyed
+     action-local by the RANGE importer; a wrong mapping freezes the
+     mesh (the bug the absolute-frame mapping fixed)
   3. custom range: typed name/first/frames -> action created, cfg file
      byte-identical, marker at the typed first frame, g2 (False, fps)
   4. IK rig target: the import operator REFUSES an IK control rig
-     (CANCELLED, no new strip, pre-existing action survives)
+     (CANCELLED, no new action, pre-existing action survives)
   5. saber preset + jump honor 'Rig target' (the strip lands on the
      chosen armature, not the active one)
   6. markers from segments: one per segment on the first frame (offset
@@ -71,28 +69,6 @@ def _action_fcurves(action):
     return out
 
 
-def _fc_value(action, bone, prop, frame):
-    """The action's fcurve value for (bone, property) at ``frame``:
-    one fcurve per array index (location = 3, quaternion = 4) — returns
-    the tuple of component values, or None when the channel is unkeyed."""
-    want = f'pose.bones["{bone}"].{prop}'
-    vals = {}
-    for fc in _action_fcurves(action):
-        if fc.data_path == want:
-            vals[fc.array_index] = fc.evaluate(frame)
-    if not vals:
-        return None
-    return tuple(vals[i] for i in range(max(vals) + 1))
-
-
-def _exact_copy_bones(src_arm, tgt_arm):
-    """Chain-match AND restworld-match for the whole ancestor chain —
-    the SINGLE definition lives in the tool (T1.2); kept here only as
-    the call-site shim."""
-    from jka_anim_tools import nla
-    return nla._exact_copy_bones(src_arm, tgt_arm)
-
-
 def _strip_on(arm, action):
     if arm is None or arm.animation_data is None:
         return 0
@@ -109,7 +85,6 @@ def main():
     import jka_anim_tools
     from jka_anim_tools import anims, nla
     import jka_anim_tools.panel as jka_panel
-    from jka_anim_tools.common import RIG_NAME
 
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     base = _arg(args, "--base", "")
@@ -147,27 +122,6 @@ def main():
         if not cond:
             failures.append(what)
 
-    # 0. rest-relative helper self-check (T1.1): for every bone on both
-    #    rigs, restworld (composed parent-first from _rel) must equal the
-    #    stored bone.matrix_local — the invariant the whole retarget rests on.
-    def _invariant_fail(arm):
-        bad = []
-        rest, rel, restworld = nla._rest_data(arm)
-        for name, w in restworld.items():
-            ml = arm.data.bones[name].matrix_local
-            la, ra, _ = w.decompose()
-            lb, rb, _ = ml.decompose()
-            d_pos = (la - lb).length
-            d_rot = ra.rotation_difference(rb).angle
-            if d_pos > 1e-3 or d_rot > 1e-3:
-                bad.append((name, round(d_pos, 6), round(d_rot, 6)))
-        return bad
-
-    inv_bad = _invariant_fail(mirror) + _invariant_fail(ik)
-    check(0, "rest-relative helpers: restworld == matrix_local "
-             "(export skeleton + IK_Rig)",
-          not inv_bad, f"bad bones={inv_bad[:5]}")
-
     # 1. named import into the working skeleton (default target)
     ret = bpy.ops.jka_anim.segments_load()
     segs = [(s.name, s.first_frame, s.num_frames, s.loop_frames, s.fps)
@@ -185,7 +139,7 @@ def main():
           f"start {scene.frame_start}/{fs0} end {scene.frame_end}/{fe0}")
     act = bpy.data.actions.get("BOTH_RUN1")
     props = nla.action_props(act)
-    m2 = scene.objects.get(RIG_NAME)  # the mirror after the name dance
+    m2 = scene.objects.get("skeleton_root")  # the mirror, unchanged name
     strip_n = _strip_on(m2, act) if act else 0
     marker = next((m for m in scene.timeline_markers
                    if m.name == "BOTH_RUN1"), None)
@@ -194,7 +148,6 @@ def main():
           and props == (run1[3] != -1, run1[4])
           and m2 is not None and m2.type == "ARMATURE" and strip_n == 1
           and marker is not None and marker.frame == run1[1]
-          and scene.objects.get("skeleton_root") is None
           and scene.objects.get("_jka_import_tmp") is None,
           f"ret={ret} act={act.name if act else None} props={props} "
           f"strip_n={strip_n} marker={marker.frame if marker else None} "
@@ -202,48 +155,23 @@ def main():
     if act is None:
         raise SystemExit("check 1 failed hard — cannot continue")
 
-    # scratch direct import for the fidelity reference (local 0..num-1)
-    from jka_anim_tools import paths
-    gla = paths.derive_ref_gla(base, character, p.ref_gla)
-    from jka_anim_tools import animimport
-    animimport.free_mirror_name()  # no-op now; name already free
-    from jka_anim_tools import addon_bridge
-    addon_bridge.ensure_addon(addon_dir, "import_scene.gla")
-    bpy.ops.import_scene.gla(filepath=gla, basepath="",
-                             loadAnimations="RANGE",
-                             startFrame=run1[1], numFrames=run1[2])
-    scratch = scene.objects.get("skeleton_root")
-    scratch.name = "_jka_scratch"
-    sact = scratch.animation_data.action
-    if sact is None:
-        for t in scratch.animation_data.nla_tracks:
-            for s in t.strips:
-                sact = s.action
-                break
-            if sact:
-                break
-    exact = _exact_copy_bones(scratch, m2)
-
-    def fidelity(tgt_arm, action, offset, bones, frames, tol=1e-5):
-        for f in frames:
-            for b in bones:
-                for prop in ("location", "rotation_quaternion"):
-                    a = _fc_value(action, b, prop, offset + f)
-                    z = _fc_value(sact, b, prop, f)
-                    if a is None or z is None:
-                        return False, f"{b}.{prop}@{f}: {a} vs {z}"
-                    if max(abs(x - y) for x, y in zip(a, z)) > tol:
-                        return False, f"{b}.{prop}@{f}: {a} vs {z}"
-        return True, ""
-
-    fr = [0, run1[2] // 2, run1[2] - 1]
-    ok, why = True, ""
-    if exact:
-        ok, why = fidelity(m2, act, run1[1], exact, fr)
-    check(2, f"fidelity: exact-copy path ({len(exact)} bones qualify)",
-          sact is not None and ok,
-          f"sact={sact.name if sact else None} "
-          f"exact_bones={len(exact)} fidelity={why}")
+    # 2. strip contract (T1.7 playback): the strip maps scene
+    #    first..first+num-1 -> action-local 0..num-1 (the RANGE importer
+    #    keys action-local); a wrong mapping plays unkeyed zeros and
+    #    freezes the mesh
+    strip = nla.strip_for_action(m2, act)
+    strip_ok = (
+        strip is not None
+        and strip.frame_start == run1[1]
+        and strip.frame_end == run1[1] + run1[2] - 1
+        and strip.action_frame_start == 0
+        and strip.action_frame_end == run1[2] - 1)
+    check(2, "strip contract: action-local 0..num-1 -> scene first..first+num-1",
+          strip is not None and strip_ok,
+          f"strip={strip} scene={strip.frame_start if strip else None}.."
+          f"{strip.frame_end if strip else None} action="
+          f"{strip.action_frame_start if strip else None}.."
+          f"{strip.action_frame_end if strip else None}")
 
     # 3. custom range (not in the cfg)
     cfg_anim = anims.cfg_path(base, character, "animation")
@@ -286,14 +214,12 @@ def main():
         ret = {"CANCELLED"}
         refusal = str(e)
     iact = bpy.data.actions.get("BOTH_RUN1")
-    exact_ik = _exact_copy_bones(scratch, ik)
     ik_strip = _strip_on(ik, iact) if iact else 0
     check(4, "IK rig target: refused (CANCELLED), no strip, pre-existing "
              "action survives",
           "CANCELLED" in ret and iact is not None and ik_strip == 0
           and refusal is not None and "IK control rig" in refusal,
-          f"ret={ret} refusal={refusal!r} exact_ik={len(exact_ik)} "
-          f"ik_strip={ik_strip}")
+          f"ret={ret} refusal={refusal!r} ik_strip={ik_strip}")
 
     # 5. saber preset + jump honor the Rig target
     p.target_arm = m2.name
@@ -315,7 +241,7 @@ def main():
     check(5, "saber + jump honor the Rig target",
           "FINISHED" in ret and g_on_m2 == 1 and wact is not None
           and w_on_ik == 1,
-          f"ret={ret} guard_on_mirror={g_on_m2} "
+          f"ret={ret} guard_on_skeleton={g_on_m2} "
           f"walk={walk[0] if walk else None} walk_on_ik={w_on_ik}")
 
     # 6. markers from segments (offsets + clear)
@@ -335,8 +261,8 @@ def main():
           f"first_ok={first_ok} off_ok={off_ok} after_clear={len(mk)}")
 
     # 7. re-import replaces (no .001) — T1.4: the re-import targets the
-    #    export skeleton (AUTO resolves to the working skeleton; the IK
-    #    rig refusal is check 4's job)
+    #    export skeleton (AUTO resolves to the working skeleton; the
+    #    IK rig refusal is check 4's job)
     p.target_arm = "AUTO"
     p.imp_segment = str(run1_i)
     ret = bpy.ops.jka_anim.anim_import()
@@ -350,21 +276,6 @@ def main():
           and n_markers == 1,
           f"ret={ret} n_actions={n_names} strip={r_strip} "
           f"markers={n_markers}")
-
-    shared = len({b.name for b in scratch.data.bones} &
-                 {b.name for b in ik.data.bones})
-    print(f"Results: exact-copy bones — export skeleton {len(exact)} of 53 "
-          "(chain-match + rest match; the remainder is honest topology "
-          "divergence — see T1.2 notes); IK_Rig "
-          f"{len(exact_ik)} of {shared} shared (expect ~0)")
-
-    # cleanup the scratch armature (its data + action lose their last user)
-    sdata = scratch.data
-    bpy.data.objects.remove(scratch, do_unlink=True)
-    if sact is not None and sact.users == 0:
-        bpy.data.actions.remove(sact)
-    if sdata is not None and sdata.users == 0:
-        bpy.data.armatures.remove(sdata)
 
     if failures:
         print(f"B5 CHECK FAILED: {len(failures)} check(s): {failures}")

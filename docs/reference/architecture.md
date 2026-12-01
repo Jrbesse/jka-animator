@@ -8,7 +8,7 @@ library — with one strict rule: **one source of logic**.
 
 | Component | Repo / home | License | Role |
 |-----------|-------------|---------|------|
-| **jka_anim_tools** | this repo (`Jrbesse/jka-animator`) | MIT | The N-panel UI, the 15 operators, and the shared core both faces delegate to. |
+| **jka_anim_tools** | this repo (`Jrbesse/jka-animator`) | MIT | The N-panel UI, the 13 operators, and the shared core both faces delegate to. |
 | **jka-animkit** | `Jrbesse/jka-animkit` (private; shipped in the release zip under `lib/`) | MIT | The **format ground truth**: GLM/GLA v6 parsers, `animation.cfg`/`animevents.cfg`/`saberanims.cfg` parsers + writers, the `check` gate, `diff`/`merge`, dotXSI parsing/grafting. Pure Python stdlib (no numpy/scipy/pillow). |
 | **jediacademy** | `mrwonko/Blender-Jedi-Academy-Tools` (public; the successor of the cagelight fork) | GPL v2+ | GLA/GLM import/export, Cfg-mode NLA import. The suite's *installed base* for file I/O. |
 
@@ -48,7 +48,7 @@ Two faces, one core — they **cannot drift**:
 | Face | Entry point | What it does |
 |------|-------------|--------------|
 | **Interactive** | N-panel operators (`jka_anim_tools/operators.py`, `cfgops.py`, `fingerops.py`) | Thin delegates: read scene properties → call the core → report via `self.report()` + the Results collection. |
-| **Headless** | `blender/` CLI scripts (`prepare_rig.py`, `load_reference.py`, `b2_cfg_check.py`, `b3_check_check.py`, `b3_finger_apply_check.py`) | Drive the *same* core functions (and, for check, the same `bpy.ops`), no UI. |
+| **Headless** | `blender/` CLI scripts (`prepare_rig.py`, `b2_cfg_check.py`, `b3_check_check.py`, `b3_finger_apply_check.py`) | Drive the *same* core functions (and, for check, the same `bpy.ops`), no UI. |
 
 Rule for contributors: **never put logic in a face.** Operators never parse
 cfg text themselves (all format logic is animkit, via the bpy-free core);
@@ -65,12 +65,12 @@ headless scripts never re-derive what the core already does.
 | `checkop.py` | no | animkit-check core: `resolve_char_dir`, `check_dir` → `CheckResult(lines())`. A crash inside animkit's check is a `JkaError` (tool bug), never a finding. |
 | `fingers.py` | no | The finger preset tables (hand-relative joint matrices) + the grasp slerp. |
 | `nla.py` | yes | Armature / NLA track / strip glue; the `g2_sequence_prop` (loop bool + fps) read/write. |
+| `animimport.py` | yes | The named-animation import: range validation -> purge -> RANGE import onto the skeleton -> g2 props -> NLA strip -> preview range -> marker. |
 | `addon_bridge.py` | yes | jediacademy registration (sys.path + `register()` only — the GPL boundary). |
 | `rigprep.py` | yes | Mirror-armature prep: strip IK constraints, zero stored pose offsets, legacy g2 scale. |
-| `refimport.py` | yes | Reference GLA import around the `skeleton_root` name trap. |
 | `exportop.py` | yes | GLA export orchestration (paths, frames, scale restore) via jediacademy. |
-| `operators.py` | yes | B1 operators: `load_reference`, `prep_rig`, `export_gla`. |
-| `cfgops.py` | yes | B2/B3 operators: segments, events, saber, `check_run`. |
+| `operators.py` | yes | B1 operators: `prep_rig`, `export_gla`. |
+| `cfgops.py` | yes | B2/B3 operators: segments, events, saber, `check_run`, `anim_import`. |
 | `fingerops.py` | yes | The `finger_preset` operator (follows the rig mirror to its driver armature). |
 | `panel.py` | yes | N-panel UI + the scene properties the operators read. |
 

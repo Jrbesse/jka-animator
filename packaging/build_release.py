@@ -111,8 +111,8 @@ Version **{a.version}** · built from `jka-animator @ {commit}` +
 `jka-animkit @ {ak_commit}`.
 
 The Blender-addon side of the JKA (OpenJK / JKA: Enhanced) animation
-pipeline: import reference GLA → author a segment → export GLA → validate
-against your character dir.
+pipeline: import a named animation onto the rig → author a segment →
+export GLA → validate against your character dir.
 
 ## 1. Install THIS add-on (one click)
 
@@ -148,8 +148,8 @@ Open your mod's base tree (the folder that contains
 in the 3D view → **JKA** tab, and set the **one Base Path** field at the
 top — everything (reference GLA, output, segments, check) derives from it.
 
-- **Load reference**: `_humanoid/_humanoid.gla` + a frame range (Range mode
-  is fast; do not import the whole file).
+- **Import a named segment**: the segment's frame range from the
+  character's GLA onto the rig's skeleton (re-import replaces the action).
 - **Author**: key a segment, use the finger presets (Grasp / Fist / Open)
   for hand poses.
 - **Export GLA**: writes the authored segment into the base tree.

@@ -64,7 +64,7 @@ dev clone: it extracts the zip (arg after `--`, else the newest
 `dist/jka-anim-tools-*.zip`) into a clean temp dir, scrubs the dev clone
 from `sys.path` + the env, registers the shipped package, and verifies:
 
-* all **15** `jka_anim.*` operators + `JKA_PT_Main` registered
+* all **13** `jka_anim.*` operators + `JKA_PT_Main` registered
   (`hasattr(bpy.ops.jka_anim, <name>)` per idname — `dir(bpy.types)`
   misses dynamically registered operator classes),
 * **animkit resolves to the bundled copy** (`jka_anim_tools/lib/animkit`)
@@ -90,7 +90,7 @@ the operators only need it at call time (review item #1).
 | `blender/b2_cfg_check.py` | 7 checks over the cfg ops via `bpy.ops`: segment load/jump/apply/add, events load/add/remove/save (validate-on-write), drift detection. |
 | `blender/b3_check_check.py` | 7 checks over `check_run`: the result ordering, error vs warning severity, the tool-bug-crash path. |
 | `blender/b3_finger_apply_check.py` | The 3 presets: read back the posed matrices (0.0000° diff), hands untouched, then a render vision-judged (clenched fist / relaxed open). |
-| `blender/b5_import_check.py` | 7 checks over the named-import + Rig-target path: import onto the working skeleton (g2 props, strip, marker, throwaway gone), fcurve fidelity vs a direct RANGE import, custom range (cfg untouched), IK-rig target (exact shared-hierarchy bones, re-aimed fingers, clean controls), saber/jump honoring the Rig target, markers (offset + clear), re-import replaces (no `.001`). |
+| `blender/b5_import_check.py` | 7 checks over the named-import + Rig-target path: import onto the working skeleton (g2 props, strip, marker, throwaway gone), strip-contract (action-local 0..N-1 -> scene first..first+N-1, the T1.7 playback mapping), custom range (cfg untouched), IK-rig target (refused; pre-existing action survives), saber/jump honoring the Rig target, markers (offset + clear), re-import replaces (no `.001`). |
 
 Pitfalls baked in: `bpy.ops` raises `RuntimeError` when an op returns
 CANCELLED with an error report (the exception text **is** the report) —
@@ -125,7 +125,7 @@ check the output file, not the pipe.
 
 | Change touches | Must stay green |
 |----------------|-----------------|
-| Anything in the export/prep path (`exportop`, `rigprep`, `refimport`, `paths`, `export_gla`) | Unit + **B1 byte-identical E2E gate** (both flows) |
+| Anything in the export/prep path (`exportop`, `rigprep`, `animimport`, `paths`, `export_gla`) | Unit + **B1 byte-identical E2E gate** (both flows) |
 | The cfg layer (`anims.py`; animkit's animevents/cfgwrite/saberanims) | Unit + the animkit cfg round-trip suite (byte-identical modulo comments on all fixture cfgs) + `b2_cfg_check.py` |
 | The check core (`checkop.py`) | Unit + `b3_check_check.py` |
 | The finger tables (`fingers.py`) | Unit + `b3_finger_apply_check.py` + a render vision-judge |

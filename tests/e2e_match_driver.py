@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: MIT
 """B1 headless E2E regression driver (ONE Blender process).
 
-Simulates one session of load_reference + prepare_rig — the Text Editor
-equivalent, since two ``--python`` blocks do not chain on the Blender CLI
-— and exports a GLA. Run on a pristine (unsaved-changes) rig .blend:
+Simulates one session's export flow over a pristine rig — prep (in memory)
++ export — in a single Blender process (two ``--python`` blocks do not
+chain on the Blender CLI):
 
   blender --background RIG.blend --python tests/e2e_match_driver.py -- \
       --base /staging/mod-folder --out /staging/mod-folder/b1_e2e.gla \
@@ -16,11 +16,9 @@ Gate (B1 exit criterion): the exported GLA must be BYTE-IDENTICAL to the
 pre-refactor script-flow baseline — sha256
 ``6b0e2cecc28af4f703b268a2e095dd31897386c4452672a859d521b941326cd0``
 (Blender 5.3.0, the doc_9f2fca7e JustJordyn rig, gabase staging,
-frame 0..239). The plain (non-matched) flow must produce the same bytes:
-run ``blender/prepare_rig.py`` with the identical export args.
+frame 0..239).
 """
 import os
-import runpy
 import sys
 
 
@@ -34,7 +32,6 @@ def _arg(args, name, default):
 
 args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 HERE = os.path.dirname(os.path.abspath(__file__))
-BL = os.path.join(os.path.dirname(HERE), "blender")
 G = _arg(args, "--base", os.environ.get("JKA_E2E_BASE", ""))
 ADDON = _arg(args, "--addon-dir", os.environ.get("JKA_E2E_ADDON_DIR", ""))
 OUT = _arg(args, "--out", "")
@@ -43,16 +40,17 @@ if not (G and OUT):
                      "--out <abs path inside it> "
                      "(or set JKA_E2E_BASE / JKA_E2E_ADDON_DIR)")
 
-sys.argv = ["blender", "--",
-            "--gla", G + "/models/players/_humanoid/_humanoid.gla",
-            "--basepath", G, "--mode", "range", "--start", "0", "--frames", "240",
-            "--addon-dir", ADDON]
-runpy.run_path(os.path.join(BL, "load_reference.py"), run_name="__main__")
+sys.path.insert(0, os.path.dirname(HERE))
+import bpy  # noqa: E402
+from jka_anim_tools import rigprep, exportop  # noqa: E402
 
-sys.argv = ["blender", "--",
-            "--export", OUT, "--basepath", G,
-            "--glapath", "models/players/humanoid/humanoid.gla",
-            "--ref", "models/players/_humanoid/_humanoid.gla",
-            "--frame-start", "0", "--frame-end", "239",
-            "--addon-dir", ADDON]
-runpy.run_path(os.path.join(BL, "prepare_rig.py"), run_name="__main__")
+rigprep.strip_rig()
+exportop.export_gla(
+    out=OUT,
+    basepath=G,
+    glapath="models/players/humanoid/humanoid.gla",
+    ref="models/players/_humanoid/_humanoid.gla",
+    frame_start=0,
+    frame_end=239,
+    addon_dir=ADDON,
+)

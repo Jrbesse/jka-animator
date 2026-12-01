@@ -15,7 +15,7 @@ import bpy
 import os
 
 from . import addon_bridge, animimport, animkit_bridge, anims, checkop, nla, paths
-from .common import JkaError
+from .common import JkaError, MIRROR
 
 
 # ---------------------------------------------------------------------------
@@ -547,6 +547,18 @@ class JKA_OT_SaberPresetApply(bpy.types.Operator):
 # Import a named animation (or a custom range) onto the target rig
 # ---------------------------------------------------------------------------
 
+def _export_skeleton(context):
+    """The export skeleton — the scene's skeleton_root (the identity the
+    import and the export path both key onto). No rename (that's rigprep's
+    job; the export skeleton never leaves the skeleton_root name)."""
+    return context.scene.objects.get(MIRROR)
+
+
+def _unmuted_constraints(arm):
+    return [(pb, i, c) for pb in arm.pose.bones
+            for i, c in enumerate(pb.constraints) if not c.mute]
+
+
 def _refuse_ik_rig(target):
     """IK control rigs are not import targets yet (T1.4). Refused BEFORE
     any key/slot/purge side effect so a refusal can't destroy an existing
@@ -556,24 +568,7 @@ def _refuse_ik_rig(target):
             raise JkaError(
                 f"'{target.name}' is an IK control rig — importing onto it "
                 "is not supported yet. Pick the export skeleton "
-                "(rig_armature / skeleton_root) as Rig target, then use "
-                "'Preview on export skeleton' to see it.")
-
-
-def _export_skeleton(context):
-    """The export skeleton — ``rig_armature`` (the working mirror after the
-    reference load/import name dance), else ``skeleton_root`` (the untouched
-    layout). No rename (that's rigprep's job)."""
-    for nm in ("rig_armature", "skeleton_root"):
-        o = context.scene.objects.get(nm)
-        if o is not None and o.type == "ARMATURE":
-            return o
-    return None
-
-
-def _unmuted_constraints(arm):
-    return [(pb, i, c) for pb in arm.pose.bones
-            for i, c in enumerate(pb.constraints) if not c.mute]
+                "(skeleton_root) as Rig target")
 
 
 class JKA_OT_MirrorPreview(bpy.types.Operator):
@@ -597,8 +592,7 @@ class JKA_OT_MirrorPreview(bpy.types.Operator):
             arm = _export_skeleton(context)
             if arm is None:
                 raise JkaError(
-                    "no export skeleton found — load the reference (or a "
-                    "rig) first")
+                    "no export skeleton found — is the rig open in this scene?")
             muted = arm.get("jka_preview_muted")
             if muted:
                 # unmute exactly the constraints listed — id is "bone|index"
@@ -684,8 +678,11 @@ class JKA_OT_AnimImport(bpy.types.Operator):
             gla = paths.derive_ref_gla(p.basepath, p.character, p.ref_gla)
             target = nla.target_armature(p, context)
             _refuse_ik_rig(target)
-            if nla.scene_action(name) is not None:
-                nla.purge_action(name)
+            skel = context.scene.objects.get(MIRROR)
+            if skel is None or target is not skel:
+                raise JkaError(
+                    f"the import keys the existing '{MIRROR}' (the rig's "
+                    "export skeleton) — pick auto (the skeleton) as Rig target")
             _ensure_g2(p)
             _action, notes = animimport.import_range(
                 gla, target, name, first, num, loop, fps,

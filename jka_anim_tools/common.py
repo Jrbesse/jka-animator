@@ -1,16 +1,11 @@
 # SPDX-License-Identifier: MIT
-"""Shared names, modes and the error type. bpy-free (importable anywhere)."""
+"""Shared names and the error type. bpy-free (importable anywhere)."""
 
-# The addon's GLA exporter hard-requires an armature OBJECT named exactly
-# "skeleton_root" (decision #9 evidence). "rig_armature" is where we move it
-# while a reference GLA is loaded (the importer would otherwise reuse it).
+# The GLA importer and the export pipeline both key onto the armature
+# OBJECT named exactly "skeleton_root" (decision #9 evidence; the engine's
+# GLA exporter hard-requires it). The skeleton_root in the scene is the
+# rig's working export skeleton — it is the default import target.
 MIRROR = "skeleton_root"
-RIG_NAME = "rig_armature"
-REF_NAME = "reference_humanoid"
-
-# Reference-import modes -> the addon's import_scene.gla loadAnimations values
-VALID_MODES = ("none", "cfg", "all", "range")
-MODE_TO_OP = {"none": "NONE", "cfg": "CFG", "all": "ALL", "range": "RANGE"}
 
 
 class JkaError(Exception):

@@ -54,7 +54,6 @@ The boxes, top to bottom:
 | Box | What it drives |
 |-----|----------------|
 | **Base (set once — everything derives from it)** | **Base Path** + **Character**. The reference GLA, export output, in-GLA name, segments, events, saber cfg and the check all derive from these two fields. |
-| **Reference (matching)** | Import a reference `.gla` to pose against. |
 | **Rig** | Prep the rig for export (strip contamination). |
 | **Export GLA** | Write the `.gla` (output derived from Base + Character). |
 | **Segments (animation.cfg)** | The segment table: load / filter / jump / apply / add. |
@@ -89,45 +88,18 @@ export aligns to.
 The full loop for one new segment:
 
 ```
-Load reference → (optional) Prep rig → Jump to segment → pose + key
-→ finger presets → Export GLA → Run check → in-engine play
+Jump to segment → pose + key → finger presets → Export GLA → Run check
+→ in-engine play (prep the rig before exporting)
 ```
 
-### 3.1 Load reference (pose against a stock animation)
+### 3.1 Reference & import
 
-In **Reference (matching)**:
-
-- **Reference GLA** — the `.gla` to import, base-relative (default: the
-  stock skeleton `models/players/_humanoid/_humanoid.gla` — 1,663
-  segments in the stock cfg). An absolute path works too; if the **Base**
-  box is empty, the base is derived from this path (walk up to the
-  folder containing `models\players`) and the error names the piece it
-  cannot find.
-- **Mode**:
-  - `Range` (default) — one action over `Start frame .. Start+Frames-1`.
-    Fast; right for working on a single segment.
-  - `Cfg` — one NLA strip per `animation.cfg` segment: scrub by segment
-    name. **Slow on big skeletons** — the full stock `_humanoid` took
-    ~37 minutes headless (1,663 strips, per-bone work on every
-    sequence).
-  - `All` — every frame in one action. Slow.
-  - `None` — geometry only, no animation.
-- **Start / Frames** — the range for `Range` mode (segment start frames
-  are in the Segments box, §3.3).
-
-Press **Load reference GLA**. The reference arrives as a second armature
-named `reference_humanoid`, **on the same plane as the imported GLM
-model's skeleton** (it inherits the rig's world transform, so a
-replacement model's convention rotation cannot leave it lying flat), and
-animates independently; your rig stays untouched. In `Cfg` mode the
-first strip is set as the armature's active action, so the keyframes are
-visible immediately. Scrub the timeline, pose your rig to match, and
-insert keyframes into your segment's action as you go.
-
-*Why the button exists:* the jediacademy importer would otherwise reuse
-any existing object named `skeleton_root` and silently key the reference
-onto your rig's mirror armature. The operator does a rename dance around
-that trap.
+The **Animation (import into a rig)** box (§3.4) pulls a named segment — or a
+custom frame range — out of the character's GLA **directly onto the rig's
+working skeleton** (the `skeleton_root` mirror). There is no reference-load
+step and no throwaway armature: the imported action keys the skeleton itself,
+which is exactly what the exporter reads. To pose *against* a stock segment,
+import it, then scrub and pose your rig on top of it.
 
 ### 3.2 Prep rig (before any export)
 
@@ -181,26 +153,27 @@ require a two-line engine-side addition (see the
 ### 3.4 Import named animations (and custom ranges)
 
 The **Animation (import into a rig)** box pulls a named segment — or a
-custom frame range — out of the character's GLA and onto **any rig in
-the scene** as a keyed action:
+custom frame range — out of the character's GLA directly onto the rig's
+working skeleton (the export mirror) as a keyed action:
 
 1. **Rig target** — the armature the import (and Jump / Saber) act on.
-   It defaults to the **working skeleton** (the export mirror, whether
-   it is named `skeleton_root` or `rig_armature`) — *not* the active
-   object: after a reference load the active armature is the reference,
-   and keying presets/imports onto it is the trap this dropdown exists
-   to remove. The dropdown lists every armature in the scene
-   (`Working skeleton`, `Reference`, or any other rig — e.g. the IK
-   rig).
+   The import target must be the **skeleton itself** (the export
+   mirror: `skeleton_root`) — an IK control rig is refused. Jump and
+   Saber accept any armature (e.g. the IK rig); they key actions
+   directly, like the finger presets. The dropdown lists every armature
+   in the scene (`skeleton_root`, `IK_Rig`, or any other rig).
 2. **Segment** — pick a loaded segment (Load in the Segments box
    first). **Import segment into rig** pulls the segment's frame range
-   from the character's GLA (the same GLA the reference load uses) and
+   from the character's GLA (the derived reference GLA) and
    creates:
    - an **action named exactly like the segment** with the cfg's
      loop/fps in its `g2_sequence_prop` (the exporter reads them
      there);
-   - an **NLA strip** on the target rig;
-   - a **timeline marker** at the range's first frame.
+   - an **NLA strip** on the skeleton (action-local `0..frames-1` mapped
+     to scene `first..first+frames-1` — the playback contract);
+   - a **timeline marker** at the range's first frame;
+   - the range flagged through the **preview range** (the exporter reads
+     the scene range, which is never overwritten).
 
    Re-importing a segment **replaces** its action (no `NAME.001`).
 3. **Or a custom range** — type **Name / First / Frames / FPS** and
@@ -208,19 +181,10 @@ the scene** as a keyed action:
    (that's the Add-segment button's job in the Segments box); custom
    ranges are for in-progress clips and one-off spans.
 
-Fidelity: the import keys pose-local `location` + `rotation_quaternion`
-for exactly the frames the engine GLA holds — an exact copy for the
-working skeleton. On a rig whose hierarchy differs (the IK rig's
-chained finger bones sit under `j1`, not the hand), those finger bones
-are **re-aimed**: each bone's parent-relative motion is preserved and
-expressed against its target parent. Bones that exist only on the
-target (IK controls) are never touched.
-
-*Name dance:* the import runs the jediacademy RANGE import onto a
-throwaway armature and moves its action to the target. If the working
-mirror still wears the name `skeleton_root`, it moves to
-`rig_armature` first (the same move the reference load makes), so the
-throwaway can never key the reference onto the rig.
+Fidelity: the import is a direct jediacademy RANGE import onto the
+skeleton — keys land on the same object the exporter reads, in its own
+pose space. Re-importing a segment **replaces** its action (no
+`NAME.001`).
 
 ### 3.5 Timeline markers (labels)
 
@@ -268,7 +232,7 @@ cfg segment.
 panel button yet.** The pilot (`BOTH_WALK_MINIGUN`) ran it end to end and
 passed the in-engine check (decision #19); the general case — a panel
 import face plus the 4 remaining Max clips — is the next release's work.
-For now, the interactive path is §3.1–3.6 (reference matching + keying).
+For now, the interactive path is §3.1–3.6.
 
 ### 3.8 Export GLA
 

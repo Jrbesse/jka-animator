@@ -2,11 +2,11 @@
 """b3_finger_derive.py — B3 finger preset angle derivation (headless).
 
 Derives the finger preset table WITHOUT hand-rolled GLA->pose math: it
-runs the VERIFIED importer (load_reference, RANGE mode) on a stock GLA
-segment, scrubs to one frame, and reads back the 12 engine finger
-bones' pose rotations from the imported reference armature (the
-importer's output IS the engine pose, per the B1 verification).
-Prints a Python-ready table (bone -> (x, y, z) Euler degrees) for
+runs the VERIFIED RANGE importer on a stock GLA segment (onto the
+scene's skeleton_root), scrubs to one frame, and reads back the 12
+engine finger bones' pose rotations from the skeleton (the importer's
+output IS the engine pose, per the B1 verification).
+Prints a Python-ready table (bone -> 4x4 row-major matrix) for
 committing into the preset core.
 
   blender --background RIG.blend --python blender/b3_finger_derive.py -- \
@@ -92,54 +92,61 @@ def main():
         raise SystemExit(f"b3_finger_derive: segment {seg!r} not in the cfg")
     first = int(info.first_frame)
 
+    from jka_anim_tools import animimport
     jka_anim_tools.register()
     p = bpy.context.scene.jka_anim
     p.ref_gla = os.path.join(base, "models", "players", skeleton,
                              f"{skeleton}.gla")
     p.basepath = base
-    p.ref_mode = "RANGE"
-    p.ref_start = first
-    p.ref_frames = 1
     p.animkit_dir = animkit_dir
     p.addon_dir = addon_dir
-    ret = bpy.ops.jka_anim.load_reference()
-    if "FINISHED" not in set(ret):
-        raise SystemExit(f"b3_finger_derive: load_reference failed: {ret}")
 
-    bpy.context.scene.frame_set(first)
+    mirror = bpy.data.objects.get("skeleton_root")
+    if mirror is None or mirror.type != "ARMATURE":
+        raise SystemExit("b3_finger_derive: no skeleton_root in the scene")
 
-    # the reference armature: prefer the known name, else any armature
-    # that is NOT the rig's skeleton_root
-    ref = bpy.data.objects.get("reference_humanoid")
-    if ref is None or not ref.type == "ARMATURE":
-        cands = [o for o in bpy.data.objects if o.type == "ARMATURE"
-                 and o.data.name != "skeleton_root"]
-        ref = cands[0] if cands else None
-    if ref is None:
-        raise SystemExit("b3_finger_derive: reference armature not found")
+    # one frame, imported onto the skeleton_root — the segment name is
+    # the action name (the re-import replaces its action)
+    animimport.import_range(
+        p.ref_gla, mirror, seg, first, 1, False, 20,
+        addon_dir=addon_dir, animkit_dir=animkit_dir)
 
-    # --rig-rest also dumps the RIG (skeleton_root) rest matrices —
-    # used to verify the armature-space x-mirror symmetry the fist
-    # preset relies on (left side = mirror of the right-hand data)
-    if "--rig-rest" in args:
-        rig = bpy.data.objects.get("IK_Rig")
-        if rig is not None and rig.type == "ARMATURE":
-            _dump_rest("RIG_REST", rig, FINGER_BONES + HAND_BONES)
-        else:
-            print("# IK_Rig not found in this scene", flush=True)
+    # the skeleton follows the IK_Rig through its constraints — mute them
+    # for the read (in-memory; the .blend is never saved) so the pose
+    # read back is the IMPORTED pose, not the IK pose
+    scene = bpy.context.scene
+    muted = [c for pb in mirror.pose.bones for c in pb.constraints
+             if not c.mute]
+    for c in muted:
+        c.mute = True
+    try:
+        scene.frame_set(first)
 
-    print(f"# {seg} @ pool frame {first} — reference armature {ref.name!r}",
-          flush=True)
-    print("# ABSOLUTE evaluated bone matrices (armature space), 4x4 row-major",
-          flush=True)
-    print("# (hands included: they are the parents for the relative tables.",
-          flush=True)
-    print("# A single-frame RANGE import sets the reference armature's rest",
-          flush=True)
-    print("# pose to the imported frame — pose OFFSETS read ~0; the data is",
-          flush=True)
-    print("# in the absolute matrix.)", flush=True)
-    _dump_table("ABS_TABLE", ref, FINGER_BONES + HAND_BONES)
+        # --rig-rest also dumps the RIG (skeleton_root) rest matrices —
+        # used to verify the armature-space x-mirror symmetry the fist
+        # preset relies on (left side = mirror of the right-hand data)
+        if "--rig-rest" in args:
+            rig = bpy.data.objects.get("IK_Rig")
+            if rig is not None and rig.type == "ARMATURE":
+                _dump_rest("RIG_REST", rig, FINGER_BONES + HAND_BONES)
+            else:
+                print("# IK_Rig not found in this scene", flush=True)
+
+        print(f"# {seg} @ pool frame {first} — skeleton_root", flush=True)
+        print("# ABSOLUTE evaluated bone matrices (armature space), 4x4 row-major",
+              flush=True)
+        print("# (hands included: they are the parents for the relative tables.",
+              flush=True)
+        print("# A single-frame RANGE import sets the skeleton's rest",
+              flush=True)
+        print("# pose to the imported frame — pose OFFSETS read ~0; the data is",
+              flush=True)
+        print("# in the absolute matrix.)", flush=True)
+        _dump_table("ABS_TABLE", mirror, FINGER_BONES + HAND_BONES)
+    finally:
+        # restore the constraints the read muted (in-memory only)
+        for c in muted:
+            c.mute = False
 
 
 if __name__ == "__main__":

@@ -22,10 +22,10 @@ is missing on the user's Blender (the 5.1 crash was icon='BONE').
 Sections
 --------
 Base:  Base Path + Character (the only location fields)
-B1:    Reference (matching) / Rig / Export GLA
-B2:    Segments (animation.cfg) / Animation (import into a rig:
-       named segment or custom range, onto any rig — the 'Rig target'
-       dropdown also drives Jump and Saber) / Events (animevents.cfg)
+B1:    Rig / Export GLA
+B2:    Segments (animation.cfg) / Animation (import into the skeleton_root:
+       named segment or custom range — the 'Rig target' dropdown also drives
+       Jump and Saber) / Events (animevents.cfg)
 B3:    Check (animkit-check) / Fingers (presets) / Labels (timeline
        markers) / Saber (saberanims.cfg — JA-Enhanced event mapping,
        optional, demoted per Sheng retest #9) / Results
@@ -45,13 +45,6 @@ try:
 except AttributeError:
     FILE_ANY = "FILE_PATH"    # Blender 5.3+
     FILE_DIR = "DIR_PATH"
-
-MODES = (
-    ("RANGE", "Range", "start..start+frames-1 in one action (fast)"),
-    ("CFG", "Cfg", "one NLA strip per animation.cfg segment (slow on big skeletons)"),
-    ("ALL", "All", "every frame in one action (slow — do not use on stock files)"),
-    ("NONE", "None", "geometry only, no animation"),
-)
 
 # How many segment rows to draw at most (stock _humanoid has 1668 —
 # drawing them all is what made the panel sluggish, review item #6).
@@ -146,10 +139,9 @@ def _saber_preset_items(prop, context):
 
 def _target_arm_items(prop, context):
     """The 'Rig target' dropdown: the auto default (id '') + every
-    armature in the scene, with friendly labels for the JKA working
-    skeleton (under either of its names) and the reference. The stored
-    id is the object NAME ('' = auto: the working skeleton); a stale
-    value (renamed/deleted armature) is healed in draw()."""
+    armature in the scene, with a friendly label for the JKA working
+    skeleton. The stored id is the object NAME ('' = auto: the working
+    skeleton); a stale value (renamed/deleted armature) is healed in draw()."""
     if hasattr(prop, "scene"):
         context = prop
     # NOTE: RNA drops EMPTY enum ids — the sentinels carry real ids.
@@ -157,12 +149,7 @@ def _target_arm_items(prop, context):
     for o in context.scene.objects:
         if o.type != "ARMATURE":
             continue
-        if o.name in (common.MIRROR, common.RIG_NAME):
-            label = "Working skeleton"
-        elif o.name == common.REF_NAME:
-            label = "Reference"
-        else:
-            label = o.name
+        label = "Working skeleton" if o.name == common.MIRROR else o.name
         items.append((o.name, label, ""))
     return items
 
@@ -238,20 +225,12 @@ class JkaAnim_PropGroup(bpy.types.PropertyGroup):
         name="Character", default="_humanoid",
         description="The folder under models/players you are working on "
                     "(a real character or _humanoid)")
-    # --- reference (matching) ---
+    # --- import (the .gla the segment import reads) ---
     ref_gla: bpy.props.StringProperty(update=persist.on_change,
         name="Reference GLA", subtype=FILE_ANY,
-        description="The reference .gla to import for matching. Leave "
+        description="The .gla to import frame ranges from. Leave "
                     "empty to use <base>/models/players/<character>/ "
                     "<character>.gla (or the stock _humanoid GLA)")
-    ref_mode: bpy.props.EnumProperty(update=persist.on_change,
-        name="Import mode", items=MODES, default="RANGE")
-    ref_start: bpy.props.IntProperty(update=persist.on_change,
-        name="Start frame", default=0, min=0,
-        description="Range mode: first frame")
-    ref_frames: bpy.props.IntProperty(update=persist.on_change,
-        name="Frames", default=240, min=1,
-        description="Range mode: frame count")
     # --- export ---
     exp_ref: bpy.props.StringProperty(update=persist.on_change,
         name="Reference GLA (in-GLA)",
@@ -325,9 +304,7 @@ class JkaAnim_PropGroup(bpy.types.PropertyGroup):
     target_arm: bpy.props.EnumProperty(
         name="Rig target", items=_target_arm_items, default=0,
         description="The armature Jump / Saber / Import act on. Default "
-                    "(auto): the working skeleton — not the active "
-                    "object, which after a reference load is the "
-                    "reference")
+                    "(auto): the working skeleton (skeleton_root)")
     imp_segment: bpy.props.EnumProperty(
         name="Segment", items=_imp_segment_items,
         description="The animation.cfg segment to import (its frames come "
@@ -376,24 +353,11 @@ class JKA_PT_Main(bpy.types.Panel):
         box.prop(p, "character", text="Character")
 
         box = layout.box()
-        box.label(text="Reference (matching)")
+        box.label(text="Import GLA")
         box.prop(p, "ref_gla", text="Reference GLA")
-        box.prop(p, "ref_mode", text="Mode")
-        if p.ref_mode == "RANGE":
-            row = box.row(align=True)
-            row.prop(p, "ref_start", text="Start")
-            row.prop(p, "ref_frames", text="Frames")
-        elif p.ref_mode == "CFG":
-            box.label(text="CFG loads every animation.cfg segment — "
-                      "30+ min on stock _humanoid, and effectively "
-                      "never returns — use Range (fast)", icon='ERROR')
-        elif p.ref_mode == "ALL":
-            box.label(text="ALL loads every frame — very slow on stock "
-                      "files; Range is the fast path", icon='ERROR')
-        _op(box, "jka_anim.load_reference", icon='IMPORT',
-            text="Load reference GLA")
-        box.label(text="the reference is a SEPARATE armature — scrub it "
-                    "and pose the rig to match", icon='INFO')
+        box.label(text="the .gla the segment import reads (e.g. the "
+                      "character's .gla) — derived from Base Path + "
+                      "Character when left empty", icon='INFO')
 
         box = layout.box()
         box.label(text="Rig")
