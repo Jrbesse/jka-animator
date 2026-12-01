@@ -56,6 +56,7 @@ The boxes, top to bottom:
 | **Base (set once — everything derives from it)** | **Base Path** + **Character**. The reference GLA, export output, in-GLA name, segments, events, saber cfg and the check all derive from these two fields. |
 | **Rig** | Prep the rig for export (strip contamination). |
 | **Export GLA** | Write the `.gla` (output derived from Base + Character). |
+| **Weapon (one active per scene)** | Swap the scene's reference blaster/saber for a `*_w.glm` weapon (e.g. `models/weapons2/blaster_pistol/blaster_pistol_w.glm`) — LOD 0 attached to the right-hand bone; old weapon kept hidden (restorable). |
 | **Segments (animation.cfg)** | The segment table: load / filter / jump / apply / add. |
 | **Events (animevents.cfg)** | Footsteps/sounds/effects: load / add / remove / save. |
 | **Saber (saberanims.cfg)** | Saber attack sheet: validate / apply preset. |

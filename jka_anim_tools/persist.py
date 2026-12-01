@@ -26,7 +26,7 @@ PERSISTED = (
     "basepath", "character",
     "ref_gla",
     "exp_ref", "exp_custom_frames", "exp_frame_start", "exp_frame_end",
-    "addon_dir", "animkit_dir", "saber_cfg", "evt_block",
+    "addon_dir", "animkit_dir", "saber_cfg", "evt_block", "weapon_path",
 )
 
 # None = auto: enabled only in interactive sessions. Headless/background

@@ -3,13 +3,13 @@
 Complete reference for the add-on's registered classes, verified against
 the live registry: `packaging/b4_register_smoke.py` run on a freshly
 built release zip (Blender 5.3.0, `--factory-startup`) reports
-**19/19 operators + panel `JKA_PT_Main` registered**, unregister clean.
+**20/20 operators + panel `JKA_PT_Main` registered**, unregister clean.
 
-All 19 operators live in the `jka_anim` sub-block. Operators are thin
+All 20 operators live in the `jka_anim` sub-block. Operators are thin
 delegates: they read the scene properties below, call the bpy-free core,
 and report via `self.report()` and the Results collection.
 
-## The 19 operators
+## The 20 operators
 
 ### B1 — rig, export
 
@@ -215,11 +215,34 @@ Grasp / Fist / Open)
 - **Errors:** `no armature in the scene (load the IK rig first)`;
   `bone 'X' missing from <arm> — the rig must be the _humanoid skeleton`.
 
+### B3a — weapon (`*_w.glm`) — item 4
+
+**`jka_anim.weapon_swap`** — *Swap weapon*
+- **Inputs:** the shared `basepath` (walks up to the folder that owns
+  `models/` when unset), `weapon_path` (an absolute `*_w.glm` path —
+  validated, `.glm`, existing), `active_weapon_objs` (the tracked set from
+  previous swaps), the scene's reference weapons (in-scene `CHILD_OF`-
+  constrained roots — the fixture's blaster/saber set).
+- **Effect:** imports the weapon via the jediacademy GLM importer
+  (`import_scene.glm`, `loadAnimations='NONE'`, scale 100 — no `.gla`, no
+  skeleton fix — weapons reference `*default`); hides the previously
+  swapped weapon + the reference weapons (kept in the scene,
+  viewport/render-hidden — restorable); keeps only LOD 0 (LOD 1/2 hidden
+  with their full descendant trees, `*flash_`/`*parent_` included);
+  attaches the LOD 0 root to the right-hand tag bone (`rhang_tag_bone`) on
+  the **working rig** — the mirror's copy constraint is followed to its
+  driver armature (the same rig the fixture's reference weapons attach
+  to), not the export mirror; records `active_weapon` + the new object
+  set; reports the swap path + bone in the Results collection.
+- **Errors:** no Weapon .glm path; file missing; not a `.glm`; no
+  `scene_root`; no new objects created (import failure); no LOD 0 root;
+  no armature in the scene; the armature lacks the hand bone.
+
 ## The panel (`JKA_PT_Main`)
 
 3D view → sidebar (**N**) → category **JKA**. Boxes, top to bottom:
 **Base (set once — everything derives from it)**, **Rig**, **Export GLA**,
-**Segments (animation.cfg)**,
+**Weapon (one active per scene)**, **Segments (animation.cfg)**,
 **Animation (import into a rig)**, **Labels (timeline markers)**,
 **Events (animevents.cfg)**, **Check (Base Path + Character)**,
 **Fingers (12 bones: d1/d2/d4 x j1/j2 per hand)**, **Saber
@@ -247,6 +270,9 @@ headless scripts use the same values via the CLI).
 | `exp_ref` | string, `models/players/_humanoid/_humanoid.gla` | Base-relative reference GLA (bone indices). |
 | `exp_custom_frames` | bool, off | Off = scene frame range; on = the two fields below. |
 | `exp_frame_start` / `exp_frame_end` | int, `0` / `239` | Custom export range. |
+| `weapon_path` | file, `""` | The `*_w.glm` weapon to swap in (required by the swap). |
+| `active_weapon` | string, `""` | The path of the currently active weapon. |
+| `active_weapon_objs` | string, `""` | Comma-separated names of the active weapon's imported objects (the restore/hide set). |
 | `addon_dir` | dir, `""` | Only if the separately-installed `jediacademy` is not enabled in Preferences: the dir containing the `jediacademy` package. |
 | `animkit_dir` | dir, `""` | Override; empty = the copy **bundled** in the add-on (`lib/animkit`). |
 | `saber_cfg` | file, `""` | Explicit `saberanims.cfg` path; empty = `<base>/ext_data/saberanims.cfg`. |

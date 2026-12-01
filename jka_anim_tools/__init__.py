@@ -26,6 +26,8 @@ cfgops        the cfg editor Operators (B2)   (bpy)
 checkop       animkit-check core (B3)         (bpy-free)
 fingers       finger preset tables + grasp slerp (B3) (bpy-free)
 fingerops     the finger preset Operators (B3) (bpy)
+weaponswap    weapon hot-swap core (B3) (bpy-free)
+weaponops     the weapon hot-swap Operators (B3) (bpy)
 panel         N-panel UI + scene properties   (bpy)
 """
 
@@ -45,17 +47,19 @@ bl_info = {
 
 def register():
     import bpy
-    from . import fingerops, operators, cfgops, panel
+    from . import fingerops, operators, cfgops, weaponops, panel
     panel.register()
     operators.register()
     cfgops.register()
     fingerops.register()
+    weaponops.register()
 
 
 def unregister():
     import bpy
-    from . import fingerops, operators, cfgops, panel
+    from . import fingerops, operators, cfgops, weaponops, panel
     fingerops.unregister()
     cfgops.unregister()
+    weaponops.unregister()
     operators.unregister()
     panel.unregister()

@@ -66,7 +66,7 @@ dev clone: it extracts the zip (arg after `--`, else the newest
 `dist/jka-anim-tools-*.zip`) into a clean temp dir, scrubs the dev clone
 from `sys.path` + the env, registers the shipped package, and verifies:
 
-* all **19** `jka_anim.*` operators + `JKA_PT_Main` registered
+* all **20** `jka_anim.*` operators + `JKA_PT_Main` registered
   (`hasattr(bpy.ops.jka_anim, <name>)` per idname — `dir(bpy.types)`
   misses dynamically registered operator classes),
 * **animkit resolves to the bundled copy** (`jka_anim_tools/lib/animkit`)
@@ -93,6 +93,7 @@ the operators only need it at call time (review item #1).
 | `blender/b3_check_check.py` | 7 checks over `check_run`: the result ordering, error vs warning severity, the tool-bug-crash path. |
 | `blender/b3_finger_apply_check.py` | The 3 presets: read back the posed matrices (0.0000° diff), hands untouched, then a render vision-judged (clenched fist / relaxed open). |
 | `blender/b5_import_check.py` | 7 checks over the named-import + Rig-target path: import onto the working skeleton (g2 props, strip, marker, throwaway gone), strip-contract (action-local 0..N-1 -> scene first..first+N-1, the T1.7 playback mapping), custom range (cfg untouched), IK-rig target (refused; pre-existing action survives), saber/jump honoring the Rig target, markers (offset + clear), re-import replaces (no `.001`). |
+| `blender/b6_weapon_check.py` | Weapon hot-swap (B3a / item 4): the final swap via `bpy.ops.jka_anim.weapon_swap` — LOD 0 visible + attached to the driver rig's `rhang_tag_bone` (CHILD_OF), LOD 1/2 + descendant trees hidden, reference weapons hidden (kept, restorable), export byte-identical to the B1 gate (sha256 `6b0e2cee…`, frame 0..239) despite the swap, animkit check clean over the exported GLA (scratch skeleton-only dir + a minimal synthetic `animation.cfg` describing the 240-frame pool), re-swap leaves exactly one visible LOD 0 root. `--render` writes a WORKBENCH render of the character + swapped weapon (vision-judged on the VM). |
 
 Pitfalls baked in: `bpy.ops` raises `RuntimeError` when an op returns
 CANCELLED with an error report (the exception text **is** the report) —

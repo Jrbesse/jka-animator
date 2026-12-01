@@ -8,7 +8,7 @@ library — with one strict rule: **one source of logic**.
 
 | Component | Repo / home | License | Role |
 |-----------|-------------|---------|------|
-| **jka_anim_tools** | this repo (`Jrbesse/jka-animator`) | MIT | The N-panel UI, the 19 operators, and the shared core both faces delegate to. |
+| **jka_anim_tools** | this repo (`Jrbesse/jka-animator`) | MIT | The N-panel UI, the 20 operators, and the shared core both faces delegate to. |
 | **jka-animkit** | `Jrbesse/jka-animkit` (private; shipped in the release zip under `lib/`) | MIT | The **format ground truth**: GLM/GLA v6 parsers, `animation.cfg`/`animevents.cfg`/`saberanims.cfg` parsers + writers, the `check` gate, `diff`/`merge`, dotXSI parsing/grafting. Pure Python stdlib (no numpy/scipy/pillow). |
 | **jediacademy** | `mrwonko/Blender-Jedi-Academy-Tools` (public; the successor of the cagelight fork) | GPL v2+ | GLA/GLM import/export, Cfg-mode NLA import. The suite's *installed base* for file I/O. |
 
@@ -72,6 +72,8 @@ headless scripts never re-derive what the core already does.
 | `operators.py` | yes | B1 operators: `prep_rig`, `export_gla`. |
 | `cfgops.py` | yes | B2/B3 operators: segments, events, saber, `check_run`, `anim_import`. |
 | `fingerops.py` | yes | The `finger_preset` operator (follows the rig mirror to its driver armature). |
+| `weaponswap.py` | no | Weapon hot-swap core: `*_w.glm` path validation, LOD-root identification — the bpy-free face the operator delegates to. |
+| `weaponops.py` | yes | The `weapon_swap` operator: import via the jediacademy GLM importer, hide the previous/reference weapons, keep LOD 0, attach to the working rig's hand bone. |
 | `panel.py` | yes | N-panel UI + the scene properties the operators read. |
 
 ## The two rig armatures (why prep and fingerops are non-trivial)

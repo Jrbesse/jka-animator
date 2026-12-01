@@ -31,6 +31,8 @@ B3:    Check (animkit-check) / Fingers (presets) / Labels (timeline
        optional, demoted per Sheng retest #9) / Results
 Deps:  jediacademy Add-on Dir + animkit override (rarely needed)
 """
+import os
+
 import bpy
 
 from . import animkit_bridge, anims, common, persist
@@ -315,6 +317,19 @@ class JkaAnim_PropGroup(bpy.types.PropertyGroup):
         description="Frames added to each marker's first frame. The GLA "
                     "workflow is 0-based like the engine, so this "
                     "defaults to 0 (use 1 for 1-based manual work)")
+    # --- B3: weapon hot-swap (one active weapon per scene) ---
+    weapon_path: bpy.props.StringProperty(update=persist.on_change,
+        name="Weapon .glm", subtype=FILE_ANY, maxlen=1024,
+        description="A weapon .glm file (models/weapons2 — the third-person "
+                    "*_w.glm world model) to import as the active weapon")
+    active_weapon: bpy.props.StringProperty(
+        name="Active weapon", default="",
+        description="The .glm path of the currently active weapon (set by "
+                    "the swap operator; read-only for display)")
+    active_weapon_objs: bpy.props.StringProperty(
+        name="Active weapon objects", default="",
+        description="Comma-separated object names of the active weapon "
+                    "(internal bookkeeping for restore/hide)")
     results: bpy.props.CollectionProperty(type=JkaAnim_Result)
 
 
@@ -379,6 +394,23 @@ class JKA_PT_Main(bpy.types.Panel):
             row.prop(p, "exp_frame_start", text="Start")
             row.prop(p, "exp_frame_end", text="End")
         _op(box, "jka_anim.export_gla", icon='EXPORT', text="Export GLA")
+
+        # --- B3: weapon hot-swap (one active weapon per scene) ---
+        box = layout.box()
+        box.label(text="Weapon (one active per scene)")
+        box.prop(p, "weapon_path", text="Weapon .glm")
+        _op(box, "jka_anim.weapon_swap", icon='NONE',
+            text="Swap weapon")
+        if p.active_weapon:
+            box.label(text=f"active: {os.path.basename(p.active_weapon)}",
+                      icon='CHECKMARK')
+        else:
+            box.label(text="no active weapon — the reference models stay "
+                          "as-is until you swap in a .glm", icon='INFO')
+        box.label(text="hidden old weapon stays restorable; the import "
+                    "attaches LOD 0 to rhang_tag_bone on the rig that "
+                    "poses the character (the working rig, not the "
+                    "export mirror)", icon='INFO')
 
         # --- B2: the cfg editor ---
         box = layout.box()

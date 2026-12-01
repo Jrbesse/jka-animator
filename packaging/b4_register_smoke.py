@@ -75,6 +75,7 @@ expected_ops = [
     "jka_anim.anim_import", "jka_anim.mirror_preview",
     "jka_anim.markers_from_segments", "jka_anim.markers_clear",
     "jka_anim.check_run", "jka_anim.finger_preset",
+    "jka_anim.weapon_swap",
 ]
 missing = []
 for idn in expected_ops:
