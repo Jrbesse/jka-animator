@@ -304,16 +304,3 @@ def action_props(action):
     return bool(props.loop_frame), int(props.fps)
 
 
-def _action_fcurves(action):
-    """All of an action's fcurves, version-tolerant: 4.x keeps
-    ``action.fcurves``; 5.x moved them into the layered action
-    (``action.layers[].strips[].channelbags[].fcurves``)."""
-    fcs = getattr(action, "fcurves", None)
-    if fcs is not None:
-        return fcs
-    out = []
-    for layer in (getattr(action, "layers", None) or []):
-        for strip in (getattr(layer, "strips", None) or []):
-            for bag in (getattr(strip, "channelbags", None) or []):
-                out.extend(bag.fcurves)
-    return out

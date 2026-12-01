@@ -17,7 +17,8 @@ Flow:
      range/current + the previous active action (T1.5)
 
 bpy-only: the operator (cfgops.JKA_OT_AnimImport) and the headless
-border scripts are thin wrappers.
+drivers (blender/b5_import_check.py, blender/b3_finger_derive.py) are
+thin wrappers.
 """
 
 import bpy
