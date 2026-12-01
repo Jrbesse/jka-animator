@@ -3,13 +3,13 @@
 Complete reference for the add-on's registered classes, verified against
 the live registry: `packaging/b4_register_smoke.py` run on a freshly
 built release zip (Blender 5.3.0, `--factory-startup`) reports
-**13/13 operators + panel `JKA_PT_Main` registered**, unregister clean.
+**19/19 operators + panel `JKA_PT_Main` registered**, unregister clean.
 
-All 13 operators live in the `jka_anim` sub-block. Operators are thin
+All 19 operators live in the `jka_anim` sub-block. Operators are thin
 delegates: they read the scene properties below, call the bpy-free core,
 and report via `self.report()` and the Results collection.
 
-## The 13 operators
+## The 19 operators
 
 ### B1 — rig, export
 
@@ -68,6 +68,12 @@ and report via `self.report()` and the Results collection.
   immediately** (line-preserving write — untouched lines byte-identical);
   mirrors the row into the panel.
 - **Errors:** `give the new segment a name`; `segment 'X' already exists`.
+
+**`jka_anim.segment_select`** — *Select segment*
+- **Inputs:** the row index (the segment rows are drawn as buttons, not a
+  numeric field).
+- **Effect:** sets `seg_selected` to the clicked row — Jump / Apply / Import
+  act on the selected row.
 
 ### B2 — events (`animevents.cfg`)
 
@@ -151,6 +157,15 @@ and report via `self.report()` and the Results collection.
   (via the stale-selection guard); `give the custom import a name`;
   `the custom range needs at least 1 frame`; `frames A..B are outside
   the GLA (it holds N)`; the target-not-a-skeleton refusal.
+
+**`jka_anim.mirror_preview`** — *Preview on export skeleton*
+- **Inputs:** none (in-memory state on the export skeleton).
+- **Effect:** toggles the export skeleton's 82 copy constraints (they
+  follow the IK rig). Muting them lets the imported action be seen on the
+  skeleton; toggling off restores exactly the muted constraints. The
+  toggle is harmless on rigs without constraints (a no-op) and is
+  cleared by Prep rig (the stored ids are stale once the constraints are
+  removed — T1.6).
 
 **`jka_anim.markers_from_segments`** — *Markers from segments*
 - **Inputs:** the loaded Segments, `marker_offset` (default 0 — the

@@ -12,12 +12,13 @@ this suite is the animation side.
 
 ## What you get
 
-One panel — 3D view → press **N** → **JKA** tab (the last tab) — 13
+One panel — 3D view → press **N** → **JKA** tab (the last tab) — 19
 operators, each a button for one verified flow step:
 
 - **Segment import** — import a named segment (or a custom frame range)
   from the character's GLA directly onto the rig's skeleton; re-import
-  replaces the action.
+  replaces the action. A **Preview on export skeleton** toggle mutes the
+  skeleton's IK constraints so the imported action is visible.
 - **Segments** — the game's `animation.cfg` table in the panel: load, jump
   to, fix (loop/fps), and add segments with engine-exact semantics.
 - **Events** — `animevents.cfg` (footsteps, sounds, effects, pushes) with
@@ -61,7 +62,7 @@ check output explained, troubleshooting — is in
 
 ```
                  jka_anim_tools (this repo, MIT)
-                 N-panel + 13 operators + shared core
+                 N-panel + 19 operators + shared core
                  ┌──────────────┴───────────────┐
                  │ calls its GLA import/export  │ imports at runtime
                  ▼ operators (installed addon)  ▼

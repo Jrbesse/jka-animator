@@ -64,7 +64,7 @@ dev clone: it extracts the zip (arg after `--`, else the newest
 `dist/jka-anim-tools-*.zip`) into a clean temp dir, scrubs the dev clone
 from `sys.path` + the env, registers the shipped package, and verifies:
 
-* all **13** `jka_anim.*` operators + `JKA_PT_Main` registered
+* all **19** `jka_anim.*` operators + `JKA_PT_Main` registered
   (`hasattr(bpy.ops.jka_anim, <name>)` per idname — `dir(bpy.types)`
   misses dynamically registered operator classes),
 * **animkit resolves to the bundled copy** (`jka_anim_tools/lib/animkit`)
