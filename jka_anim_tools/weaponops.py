@@ -6,10 +6,18 @@ the jediacademy GLM importer via the scene. The headless driver calls
 the SAME functions.
 """
 import bpy
+import math
 import os
 
 from . import addon_bridge, common, weaponswap
 from .cfgops import _sync_results
+
+# Sheng's in-hand orientation fix for imported weapons (2026-12-04 test):
+# a freshly imported *_w.glm sits rotated in the hand; rotating X by -90 and
+# Z by 90 (XYZ order) puts it right. Applied to the weapon root's local
+# rotation — the CHILD_OF constraint composes it (verified: the root's world
+# orientation swings to the corrected pose while the hand position holds).
+WEAPON_ROTATION_OFFSET = (math.radians(-90.0), 0.0, math.radians(90.0))
 
 
 def _active_weapon_names(scene):
@@ -131,7 +139,9 @@ def _attach_weapon_root(obj, armature_name=""):
     arm_matrix = arm.matrix_world
     bone_world = arm_matrix @ bone.matrix_local
     obj.location = (0.0, 0.0, 0.0)
-    obj.rotation_euler = (0.0, 0.0, 0.0)
+    # in-hand orientation fix (Sheng's test): X -90 / Z 90. The CHILD_OF
+    # constraint composes this local rotation at eval time.
+    obj.rotation_euler = WEAPON_ROTATION_OFFSET
     obj.scale = (1.0, 1.0, 1.0)
 
     constraint = obj.constraints.new('CHILD_OF')
@@ -204,7 +214,14 @@ def swap_weapon(context, path, armature_name=""):
         skeletonFixes="NONE",
         skin="",
         guessTextures=False,
-        glaOverride="",
+        # Force the DEFAULT (empty) skeleton instead of the .gla the .glm
+        # references. A weapon is a static world model: it must NOT reuse the
+        # scene's 'skeleton_root' (the jediacademy importer otherwise tries to
+        # fit the weapon's .gla skeleton onto it and fails — e.g. the z6's
+        # skeleton carries a bone the character rig lacks, "Bone XSISceneRoot
+        # not found in existing skeleton_root armature"). The reference
+        # weapons import skeleton-less too, so this matches them.
+        glaOverride="*default",
         scale=100.0,
     )
 

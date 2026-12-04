@@ -224,16 +224,24 @@ Grasp / Fist / Open)
   previous swaps), the scene's reference weapons (in-scene `CHILD_OF`-
   constrained roots — the fixture's blaster/saber set).
 - **Effect:** imports the weapon via the jediacademy GLM importer
-  (`import_scene.glm`, `loadAnimations='NONE'`, scale 100 — no `.gla`, no
-  skeleton fix — weapons reference `*default`); hides the previously
-  swapped weapon + the reference weapons (kept in the scene,
-  viewport/render-hidden — restorable); keeps only LOD 0 (LOD 1/2 hidden
-  with their full descendant trees, `*flash_`/`*parent_` included);
-  attaches the LOD 0 root to the right-hand tag bone (`rhang_tag_bone`) on
-  the **working rig** — the mirror's copy constraint is followed to its
-  driver armature (the same rig the fixture's reference weapons attach
-  to), not the export mirror; records `active_weapon` + the new object
-  set; reports the swap path + bone in the Results collection.
+  (`import_scene.glm`, `loadAnimations='NONE'`, scale 100) with the
+  skeleton **forced to the default** (`glaOverride='*default'`) — a weapon
+  is a static world model, so it must not reuse the scene's
+  `skeleton_root`; without this, a weapon whose `.glm` references a
+  `.gla` carrying its own skeleton (e.g. the z6, whose skeleton has a
+  bone the character rig lacks) fails with *"Bone … not found in
+  existing skeleton_root armature"*. Hides the previously swapped weapon
+  + the reference weapons (kept in the scene, viewport/render-hidden —
+  restorable); keeps only LOD 0 (LOD 1/2 hidden with their full
+  descendant trees, `*flash_`/`*parent_` included); attaches the LOD 0
+  root to the right-hand tag bone (`rhang_tag_bone`) on the **working
+  rig** — the mirror's copy constraint is followed to its driver
+  armature (the same rig the fixture's reference weapons attach to), not
+  the export mirror — and applies the in-hand orientation offset (root
+  local rotation **X −90° / Z 90°**, `WEAPON_ROTATION_OFFSET`; the
+  CHILD_OF composes it at eval time) so the model sits correctly in the
+  hand; records `active_weapon` + the new object set; reports the swap
+  path + bone in the Results collection.
 - **Errors:** no Weapon .glm path; file missing; not a `.glm`; no
   `scene_root`; no new objects created (import failure); no LOD 0 root;
   no armature in the scene; the armature lacks the hand bone.
