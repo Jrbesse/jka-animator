@@ -342,6 +342,28 @@ class JKA_OT_EventsLoad(bpy.types.Operator):
             return {'CANCELLED'}
 
 
+class JKA_OT_EventSelect(bpy.types.Operator):
+    """Select an event row in the Events list (the row index the
+    button is drawn for). The rows are BUTTONS — the old per-row
+    widgets all drew the shared evt_selected scalar with a row label,
+    so any edit moved the selection everywhere (the segment-rows bug
+    class, Sheng 5.1.1 retest; owner-approved 2026-12-04, audit flag
+    in PR #28)."""
+    bl_idname = "jka_anim.event_select"
+    bl_label = "Select event"
+    bl_description = "Select this event row (Remove event acts on the " \
+                     "selected row)"
+
+    index: bpy.props.IntProperty(name="Row index")
+
+    def execute(self, context):
+        p = context.scene.jka_anim
+        if not p.events:
+            return {'CANCELLED'}
+        p.evt_selected = min(max(self.index, 0), len(p.events) - 1)
+        return {'FINISHED'}
+
+
 class JKA_OT_EventAdd(bpy.types.Operator):
     """Append an event to the target block (unsaved until Save)"""
     bl_idname = "jka_anim.event_add"
@@ -780,6 +802,7 @@ CLASSES = (
     JKA_OT_SegmentApply,
     JKA_OT_SegmentAdd,
     JKA_OT_EventsLoad,
+    JKA_OT_EventSelect,
     JKA_OT_EventAdd,
     JKA_OT_EventRemove,
     JKA_OT_EventsSave,

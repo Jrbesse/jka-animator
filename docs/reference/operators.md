@@ -3,13 +3,13 @@
 Complete reference for the add-on's registered classes, verified against
 the live registry: `packaging/b4_register_smoke.py` run on a freshly
 built release zip (Blender 5.3.0, `--factory-startup`) reports
-**20/20 operators + panel `JKA_PT_Main` registered**, unregister clean.
+**21/21 operators + panel `JKA_PT_Main` registered**, unregister clean.
 
-All 20 operators live in the `jka_anim` sub-block. Operators are thin
+All 21 operators live in the `jka_anim` sub-block. Operators are thin
 delegates: they read the scene properties below, call the bpy-free core,
 and report via `self.report()` and the Results collection.
 
-## The 20 operators
+## The 21 operators
 
 ### B1 — rig, export
 
@@ -82,6 +82,12 @@ and report via `self.report()` and the Results collection.
   file headers are `LOWEREVENTS`/`UPPEREVENTS`), `evt_segment` (the loaded
   Segments).
 - **Effect:** lists the events of the chosen block + segment.
+
+**`jka_anim.event_select`** — *Select event*
+- **Inputs:** the row index (the event rows are drawn as buttons, not
+  per-row fields on the shared scalar — the segment-rows pattern).
+- **Effect:** sets `evt_selected` to the clicked row — Remove event acts
+  on the selected row.
 
 **`jka_anim.event_add`** — *Add event*
 - **Inputs:** `evt_new_type` (the 6 editable `AEV_*` types — see
@@ -269,7 +275,9 @@ headless).
 
 Segment row icons: `NONE` = no action, `ACTION` = action present,
 `MODIFIER_OFF` (+ red `* action differs from the cfg` line) = drift.
-Event rows display `#<keyframe> <TYPE minus AEV_> <data>`.
+Event rows display `#<keyframe> <TYPE minus AEV_> <data>` and are
+selection buttons (`» ` prefixes the selected row, as with the segment
+rows — clicking a row selects it; Remove event acts on the selection).
 
 ### Scene properties (`bpy.types.Scene.jka_anim`)
 
@@ -296,7 +304,7 @@ headless scripts use the same values via the CLI).
 | `seg_jump_create` | bool, on | Jump: also create the action + NLA strip when missing. |
 | `seg_new_name` / `seg_new_first` / `seg_new_num` / `seg_new_loop` / `seg_new_fps` | string / `0` / `20` / `-1` / `20` | The Add-segment fields (`seg_new_loop`: -1 none, 0 loop, N loop point). |
 | `events` | collection of `JkaAnim_Event` | One row per event of the selected block+segment: `etype`, `key_frame`, `data`, `line`, `block_index`. |
-| `evt_selected` | int | Selected event row. |
+| `evt_selected` | int | Selected event row (index; set by clicking an Events row button). |
 | `evt_block` | enum, `LOWER` | `LOWER` / `UPPER` (engine names; file headers `LOWEREVENTS` / `UPPEREVENTS`). |
 | `evt_segment` | enum (loaded segments) | The segment whose events are listed. |
 | `evt_new_type` | enum, `AEV_SOUND` | The 6 editable event types (formats §animevents.cfg). |
