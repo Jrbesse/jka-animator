@@ -140,6 +140,15 @@ This box is the engine's segment table, live.
 5. **Add segment** — type a name + first frame / frames / loop point / fps
    and press **Add segment**. The row is appended **and the cfg is saved
    immediately** (line-preserving write: untouched lines are byte-identical).
+6. **Remove segment** — press the **X** beside a row to remove that
+   segment's line. Like Add, the cfg is **saved immediately**
+   (line-preserving: untouched lines are byte-identical), and the Results
+   line carries the full contract (range, frames, loop, fps) so the
+   segment can be re-added exactly. The scene action named after the
+   segment stays (delete it in the Action Editor if you want it gone);
+   events that referenced it warn "never fires" on the next **Save
+   events**. A name the cfg carries twice (a hand-edit accident) is
+   refused — fix the duplicate by hand first.
 
 Loop-point semantics (engine): `-1` = no loop, `0` = loop from the segment
 start (the standard looping marker — every base-game loop uses it), `N>0`

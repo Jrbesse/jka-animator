@@ -44,6 +44,14 @@ Checks (each via bpy.ops; exit 0 + 'B2 CHECK PASSED' when all hold):
   7. seeded error     AEV_FIRE @ 9999 on the 26-frame BOTH_RUN1:
                       events_save CANCELLED, file byte-identical, error
                       line in the Results collection
+  8. segment_remove   issue #31's mirror of check 5: a MIDDLE stock row
+                      (the index-keyed Events target shifts down but keeps
+                      pointing at the same segment), then the segment
+                      check 5 added — the LAST data line, the _decor
+                      boundary the cfgwrite fix (jka-animkit 4387b3c)
+                      covers. After both, the cfg is back to the
+                      comment-stripped pristine original minus the removed
+                      stock row, BYTE-IDENTICAL.
 """
 import os
 import shutil
@@ -98,6 +106,9 @@ def main():
 
     cfg_anim = anims.cfg_path(base, character, "animation")
     cfg_evt = anims.cfg_path(base, character, "animevents")
+    # pristine animation.cfg text — check 8's byte-identity round-trip
+    # reference (captured before any op saves into the cfg)
+    raw_anim_pristine = open(cfg_anim, "r", newline="").read()
     failures = []
 
     def check(num, what, cond, detail=""):
@@ -219,13 +230,64 @@ def main():
           f"add={ret_add} save={ret_save} save_msg={save_msg} "
           f"file_changed={before != after} errs={errs}")
 
+    # 8. segment_remove (issue #31): the mirror of check 5. Two removals:
+    #    a MIDDLE stock row with the Events target AFTER it (the
+    #    index-keyed target must keep pointing at the same segment as the
+    #    rows shift down), then the segment check 5 added — the LAST data
+    #    line, the _decor boundary the cfgwrite fix (jka-animkit 4387b3c)
+    #    covers. After both, the cfg must equal the comment-stripped
+    #    pristine original minus the removed stock row, byte-identical,
+    #    and the target (on the removed row) must have clamped to the row
+    #    that slid into its slot.
+    eol_a = "\r\n" if "\r\n" in raw_anim_pristine else "\n"
+    stripped_a = [l for l in raw_anim_pristine.split(eol_a)
+                  if not l.lstrip().startswith("//")]
+
+    def evt_name():
+        """The segment the Events target currently points at (None when
+        the stored id is empty or stale — a lost target is a FAIL detail,
+        never a driver crash)."""
+        try:
+            i = int(p.evt_segment)
+        except ValueError:
+            return None
+        return p.segments[i].name if 0 <= i < len(p.segments) else None
+
+    a10_i = next(i for i, s in enumerate(p.segments)
+                 if s.name == "BOTH_ATTACK10")
+    stand1_i = next(i for i, s in enumerate(p.segments)
+                    if s.name == "BOTH_STAND1")
+    p.evt_segment = str(stand1_i)
+    ret = bpy.ops.jka_anim.segment_remove(index=a10_i)
+    shift_ok = evt_name() == "BOTH_STAND1"
+    gate_i = next(i for i, s in enumerate(p.segments)
+                  if s.name == "BOTH_KYLE_GATETEST")
+    p.evt_segment = str(gate_i)
+    ret2 = bpy.ops.jka_anim.segment_remove(index=gate_i)
+    text = open(cfg_anim, "r", newline="").read()
+    names = [s.name for s in p.segments]
+    expect = eol_a.join(l for l in stripped_a
+                        if l.split("\t")[0].strip() != "BOTH_ATTACK10")
+    # the gate test was the LAST row, so a target on it must clamp to the
+    # row that slid into its slot — the new last row (the stock tail)
+    clamp_ok = evt_name() == p.segments[-1].name
+    check(8, "segment_remove (row + cfg + Events-target bookkeeping)",
+          "FINISHED" in ret and "FINISHED" in ret2
+          and len(p.segments) == 1662
+          and "BOTH_ATTACK10" not in names
+          and "BOTH_KYLE_GATETEST" not in names
+          and shift_ok and clamp_ok and text == expect,
+          f"ret={ret}/{ret2} rows={len(p.segments)} shift={shift_ok} "
+          f"clamp={clamp_ok}(expect {p.segments[-1].name!r}) "
+          f"evt={evt_name()!r} byte_identical={text == expect}")
+
     if work_root:
         shutil.rmtree(work_root, ignore_errors=True)
 
     if failures:
         print(f"B2 CHECK FAILED: {len(failures)} check(s): {failures}")
         raise SystemExit(1)
-    print("B2 CHECK PASSED (7/7)")
+    print("B2 CHECK PASSED (8/8)")
 
 
 if __name__ == "__main__":
