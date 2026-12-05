@@ -312,6 +312,68 @@ class JKA_OT_SegmentAdd(bpy.types.Operator):
             return {'CANCELLED'}
 
 
+class JKA_OT_SegmentRemove(bpy.types.Operator):
+    """Remove a segment from animation.cfg — the escape hatch segment_add
+    owes it: the add saves immediately, so a mistaken add must be removable
+    from the UI too (issue #31). Same semantics as the add: line-preserving
+    write, saved immediately; the removed segment's values are echoed so a
+    mistake is re-addable exactly. File writes are not Blender-undoable, so
+    there is no UNDO option (the issue's bl_options note)."""
+    bl_idname = "jka_anim.segment_remove"
+    bl_label = "Remove segment"
+    bl_description = "Remove this segment from animation.cfg (saved " \
+                     "immediately; untouched lines are preserved)"
+
+    index: bpy.props.IntProperty(name="Row index")
+
+    def execute(self, context):
+        p = _p(context)
+        try:
+            _need_cfg(p)
+            if not p.segments:
+                raise JkaError("no segments loaded — press Load in the "
+                               "Segments box")
+            if not (0 <= self.index < len(p.segments)):
+                raise JkaError("no segment row at that index — press Load "
+                               "(Segments) to refresh")
+            row = p.segments[self.index]
+            ak = _ak(p)
+            info = anims.remove_segment(ak, p.basepath, p.character,
+                                        row.name)
+            n_events = anims.events_referencing(ak, p.basepath,
+                                                p.character, info.name)
+            path = anims.save_segment_doc(ak, p.basepath, p.character)
+            # remove() by index — del collection[key] is NOT supported on
+            # CollectionProperty in Blender 5.3 (probe: TypeError)
+            p.segments.remove(self.index)
+            # the selection AND the Events dropdown index the collection:
+            # keep both pointing at the same segment after the row shift
+            if p.seg_selected > self.index:
+                p.seg_selected -= 1
+            p.seg_selected = min(max(p.seg_selected, 0), len(p.segments) - 1)
+            try:
+                tgt = int(p.evt_segment)
+            except ValueError:
+                tgt = -1
+            if tgt >= self.index:
+                p.evt_segment = (str(max(0, tgt - 1)) if p.segments
+                                 else "-1")
+            lines = [(f"removed {info.name!r} @ {info.first_frame} "
+                      f"({info.num_frames}f, {info.loop_str}, "
+                      f"{info.fps:g}fps) and saved {path} — re-add with "
+                      f"these values if that was a mistake", False)]
+            if n_events:
+                lines.append((f"{n_events} event(s) in animevents.cfg still "
+                              f"key on {info.name!r} — they will never fire; "
+                              f"remove them (Events box) or re-add the "
+                              f"segment", True))
+            _sync_results(p, lines)
+            return {"FINISHED"}
+        except JkaError as e:
+            self.report({'ERROR'}, str(e))
+            return {'CANCELLED'}
+
+
 # ---------------------------------------------------------------------------
 # Events
 # ---------------------------------------------------------------------------
@@ -801,6 +863,7 @@ CLASSES = (
     JKA_OT_SegmentJump,
     JKA_OT_SegmentApply,
     JKA_OT_SegmentAdd,
+    JKA_OT_SegmentRemove,
     JKA_OT_EventsLoad,
     JKA_OT_EventSelect,
     JKA_OT_EventAdd,

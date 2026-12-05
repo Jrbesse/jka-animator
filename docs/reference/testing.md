@@ -90,7 +90,7 @@ the operators only need it at call time (review item #1).
 
 | Driver | Checks |
 |--------|--------|
-| `blender/b2_cfg_check.py` | 7 checks over the cfg ops via `bpy.ops`: segment load/jump/apply/add, events load/add/remove/save (validate-on-write), drift detection. |
+| `blender/b2_cfg_check.py` | 8 checks over the cfg ops via `bpy.ops`: segment load/add/remove (line-preserving round-trip, CRLF included), events load/add/remove/save (validate-on-write), saber preset guard + seeded-error write block. |
 | `blender/b3_check_check.py` | 7 checks over `check_run`: the result ordering, error vs warning severity, the tool-bug-crash path. |
 | `blender/b3_finger_apply_check.py` | The 3 presets: read back the posed matrices (0.0000° diff), hands untouched, then a render vision-judged (clenched fist / relaxed open). |
 | `blender/b5_import_check.py` | 7 checks over the named-import + Rig-target path: import onto the working skeleton (g2 props, strip, marker, throwaway gone), strip-contract (action-local 0..N-1 -> scene first..first+N-1, the T1.7 playback mapping), custom range (cfg untouched), IK-rig target (refused; pre-existing action survives), saber/jump honoring the Rig target, markers (offset + clear), re-import replaces (no `.001`). |

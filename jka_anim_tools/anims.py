@@ -64,8 +64,14 @@ def saber_cfg_path(basepath, explicit=""):
 
 
 def _read(path, what):
+    # newline="" is load-bearing: the cfgwrite contract re-emits the file
+    # from its ORIGINAL source lines ("CRLF, tabs and column alignment
+    # survive exactly"), so the docs must see the RAW text. Universal-
+    # newline translation here would hand the doc LF-normalized text and
+    # every save would re-emit a CRLF file with LF endings (found by the
+    # issue #31 remove tests; the engine's base-game cfgs are CRLF).
     try:
-        with open(path, "r", errors="replace") as f:
+        with open(path, "r", errors="replace", newline="") as f:
             return f.read()
     except OSError as e:
         raise JkaError(f"cannot read {what} {path!r}: {e}")
@@ -166,6 +172,45 @@ def add_segment(ak, basepath, character, name, first_frame, num_frames,
     if st.segments is not None:
         st.segments.append(info)
     return info, doc.text()
+
+
+def remove_segment(ak, basepath, character, name):
+    """Remove the named segment from the doc + parsed view (AnimCfgDoc.remove
+    marks its source line, so the write stays line-preserving). Returns the
+    removed SegmentInfo — the caller echoes its values so a mistaken remove
+    is re-addable exactly (issue #31: the escape hatch segment_add owes)."""
+    st = _ensure_state(ak, basepath, character)
+    doc = load_segment_doc(ak, basepath, character)
+    seg = doc.get(name)
+    if seg is None:
+        raise JkaError(f"segment {name!r} is not in animation.cfg — press "
+                       "Load (Segments) to refresh")
+    info = SegmentInfo(seg)
+    doc.remove(name)
+    if st.segments is not None:
+        st.segments = [s for s in st.segments if s.name != name]
+    return info
+
+
+def events_referencing(ak, basepath, character, anim):
+    """How many animevents.cfg events key on ``anim`` — the cross-file
+    heads-up a segment removal owes the user (an event whose segment is
+    gone never fires; events_save validates it as a warning). Counts the
+    session's EDITED events when they are loaded, else the file on disk;
+    never mutates the session state. 0 when the file is absent or does
+    not parse (the events flow reports those on its own)."""
+    st = _ensure_state(ak, basepath, character)
+    if st.evt_doc is not None:
+        doc = st.evt_doc
+    else:
+        path = cfg_path(basepath, character, "animevents")
+        if not os.path.isfile(path):
+            return 0
+        try:
+            doc = ak.cfgwrite.AnimEventsDoc(_read(path, "animevents"))
+        except ak.animevents.CfgError:
+            return 0
+    return sum(1 for ev in doc.events if ev.anim == anim)
 
 
 def next_free_frame(ak, basepath, character):

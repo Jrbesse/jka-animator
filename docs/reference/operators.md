@@ -69,6 +69,18 @@ and report via `self.report()` and the Results collection.
   mirrors the row into the panel.
 - **Errors:** `give the new segment a name`; `segment 'X' already exists`.
 
+**`jka_anim.segment_remove`** — *Remove segment*
+- **Inputs:** the row index (the per-row **X** button — the removal
+  escape hatch `segment_add` owes, issue #31).
+- **Effect:** removes the segment from `animation.cfg` and **saves
+  immediately** (line-preserving write — untouched lines byte-identical,
+  CRLF included); drops the row and keeps the selection + the Events
+  dropdown pointing at the same segment. The Results line echoes the
+  removed segment's values (re-addable exactly) and warns when
+  `animevents.cfg` still keys events on it — those will never fire.
+- **Errors:** `no segments loaded — press Load in the Segments box`;
+  `no segment row at that index — press Load (Segments) to refresh`.
+
 **`jka_anim.segment_select`** — *Select segment*
 - **Inputs:** the row index (the segment rows are drawn as buttons, not a
   numeric field).
