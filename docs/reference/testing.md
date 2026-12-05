@@ -103,6 +103,18 @@ drivers catch it. Two `--python` blocks don't chain on one CLI line
 driver runpy's both scripts in one process. Headless stdout is buffered —
 check the output file, not the pipe.
 
+Fixture for b2/b3 (owner direction 2026-12-05): the **stock humanoid
+package**, never the custom `assassin_droid` — its 36-bone droid
+skeleton carries non-canonical bone names and is not indicative of how
+normal models behave. Stage `models/players/kyle/` = the stock Kyle
+`model.glm` + `model_default.skin` + the stock `_humanoid`
+`animation.cfg`/`animevents.cfg` copied in (how real character dirs are
+built), `models/players/_humanoid/` = the cfgs + `_humanoid.gla`, plus
+`ext_data/saberanims.cfg`. The stock animevents.cfg carries `//`
+comment lines, so the b2 round-trip check asserts the documented
+contract — byte-identical modulo comments. Both drivers default to
+`--character kyle`; the exact recipe lives in each driver's docstring.
+
 ## 5. Windowed + in-engine gates (the VM)
 
 - **Windowed VM runs** (gdesk VM, 1920×1080 Xorg): N-panel click-through

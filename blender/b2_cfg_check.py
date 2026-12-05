@@ -6,29 +6,42 @@ operators via bpy.ops exactly like the N-panel would — on a real mod
 tree. Runs in `--background` Blender 5.3.
 
   blender --background RIG.blend --python blender/b2_cfg_check.py -- \
-      --base /path/to/mod-folder --character assassin_droid \
+      --base /path/to/mod-folder --character kyle \
       [--animkit-dir DIR] [--addon-dir DIR] [--in-place]
 
 --base must stage models/players/<character>/{animation,animevents}.cfg
-and ext_data/saberanims.cfg. By default the check runs on a SCRATCH copy
+and ext_data/saberanims.cfg. The default fixture is the STOCK humanoid
+package (owner direction 2026-12-05: test with Kyle / stock humanoids,
+never the custom assassin_droid — a 36-bone droid skeleton with
+non-canonical bone names is not indicative of normal models):
+models/players/kyle/ = the stock Kyle model.glm + model_default.skin +
+the stock _humanoid animation.cfg / animevents.cfg copied in (how real
+character dirs are built), plus models/players/_humanoid/ (cfgs +
+_humanoid.gla) and ext_data/saberanims.cfg. By default the check runs
+on a SCRATCH copy
 so the given base is never modified (--in-place edits it). RIG.blend
 supplies the armature (an armature must exist; 'skeleton_root' is
 preferred).
 
 Checks (each via bpy.ops; exit 0 + 'B2 CHECK PASSED' when all hold):
-  1. segments_load    41 segments; BOTH_RUN1 128..139 loop 0; BOTH_STAND1
-                      loop 0 (a looping 2-frame segment)
-  2. events_load      LOWER/BOTH_RUN1 has exactly TWO events (keys 9 and
-                      3 — the engine fires both; not a dup)
+  1. segments_load    1663 segments (the stock _humanoid dev tree);
+                      BOTH_RUN1 12258+26 loop 0 fps 40; BOTH_STAND1
+                      14578+2 loop 0
+  2. events_load      LOWER/BOTH_RUN1 has exactly TWO AEV_FOOTSTEP events
+                      (keys 8 and 20 — right foot then left; not a dup)
   3. saber_validate   the built-in 7 styles present, 0 error lines
   4. preset guard     BOTH_STAND1 already in the cfg -> no cfg change,
                       action with cfg loop/fps + NLA strip created
-  5. preset attack    a NEW segment: cfg gains the line (saved), action
-                      g2_sequence_prop (loop=False, fps=20), NLA strip
-                      on a 'Sequences Layer' track, frame set
-  6. round-trip       the untouched animevents.cfg re-emits
-                      byte-identical (modulo nothing — no comments here)
-  7. seeded error     AEV_FIRE @ 9999 on the 12-frame BOTH_ATTACK1:
+  5. segment_add      a NEW segment name: cfg gains the line (saved),
+                      the row lands selected. (Every saber preset's
+                      target segment already exists in the stock cfg, so
+                      the preset NEW-segment branch shares code with this
+                      manual add — add_segment + save_segment_doc.)
+  6. round-trip       the untouched animevents.cfg re-emits BYTE-IDENTICAL
+                      MODULO COMMENTS — the documented cfgwrite contract
+                      (the stock file carries 12 // comment lines; CRLF,
+                      tabs and column alignment survive exactly)
+  7. seeded error     AEV_FIRE @ 9999 on the 26-frame BOTH_RUN1:
                       events_save CANCELLED, file byte-identical, error
                       line in the Results collection
 """
@@ -57,7 +70,7 @@ def main():
 
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     base = _arg(args, "--base", "")
-    character = _arg(args, "--character", "assassin_droid")
+    character = _arg(args, "--character", "kyle")
     animkit_dir = _arg(args, "--animkit-dir", os.environ.get("JKA_ANIMKIT_DIR", ""))
     addon_dir = _arg(args, "--addon-dir", "")
     in_place = "--in-place" in args
@@ -100,19 +113,19 @@ def main():
             for s in p.segments]
     run1 = next((s for s in segs if s[0] == "BOTH_RUN1"), None)
     stand1 = next((s for s in segs if s[0] == "BOTH_STAND1"), None)
-    check(1, "segments_load", "FINISHED" in ret and len(segs) == 41
-          and run1 == ("BOTH_RUN1", 128, 12, 0, 20)
+    check(1, "segments_load", "FINISHED" in ret and len(segs) == 1663
+          and run1 == ("BOTH_RUN1", 12258, 26, 0, 40)
           and stand1 is not None and stand1[3] == 0,
           f"ret={ret} n={len(segs)} run1={run1} stand1={stand1}")
     before_names = [s[0] for s in segs]
 
-    # 2. events (BOTH_RUN1 keeps its two base events)
+    # 2. events (BOTH_RUN1 keeps its two stock footstep events)
     run1_i = next(i for i, s in enumerate(segs) if s[0] == "BOTH_RUN1")
     p.evt_segment = str(run1_i)
     p.evt_block = "LOWER"
     ret = bpy.ops.jka_anim.events_load()
     keys = sorted(e.key_frame for e in p.events)
-    check(2, "events_load LOWER/BOTH_RUN1", "FINISHED" in ret and keys == [3, 9],
+    check(2, "events_load LOWER/BOTH_RUN1", "FINISHED" in ret and keys == [8, 20],
           f"ret={ret} keys={keys}")
 
     # 3. saber validate
@@ -143,40 +156,46 @@ def main():
           f"ret={ret} names_changed={now_names != before_names} "
           f"act={act.name if act else None} props={props}")
 
-    # 5. preset attack:fast (a NEW segment)
-    fast_i = next(i for i, (_id, label, _d) in enumerate(items)
-                  if label.startswith("attack: fast"))
-    p.saber_preset = str(fast_i)
-    ret = bpy.ops.jka_anim.saber_preset_apply()
-    new = [s.name for s in p.segments if s.name not in before_names]
-    row = p.segments[p.seg_selected]
+    # 5. segment_add: a NEW segment name, saved to the cfg. Every saber
+    #    preset's target segment already exists in the stock cfg (all 8
+    #    in_cfg), so the preset NEW-segment branch is unreachable on this
+    #    fixture — the manual add exercises the same add_segment +
+    #    save_segment_doc code, and check 4 covers the preset path.
+    new_name = "BOTH_KYLE_GATETEST"
+    rows_before = len(p.segments)
+    p.seg_new_name = new_name
+    p.seg_new_first = 20000
+    p.seg_new_num = 20
+    p.seg_new_loop = -1
+    p.seg_new_fps = 20
+    ret = bpy.ops.jka_anim.segment_add()
     text = open(cfg_anim, "r", newline="").read()
-    act = bpy.data.actions.get(new[0]) if new else None
-    props = nla.action_props(act)
-    strip = nla.strip_for_action(arm, act) if act else None
-    track = None
-    if strip is not None and arm.animation_data is not None:
-        for t in arm.animation_data.nla_tracks:
-            if any(s == strip for s in t.strips):
-                track = t
-                break
-    check(5, "preset attack:fast (new segment)",
-          "FINISHED" in ret and len(new) == 1
-          and new[0] in text and row.name == new[0]
-          and act is not None and props == (False, 20)
-          and strip is not None and track.name.startswith("Sequences Layer")
-          and bpy.context.scene.frame_current == row.first_frame,
-          f"ret={ret} new={new} props={props} "
-          f"strip={strip} track={track.name if track else None}")
+    row = (p.segments[p.seg_selected]
+           if 0 <= p.seg_selected < len(p.segments) else None)
+    check(5, "segment_add (new segment, saved)",
+          "FINISHED" in ret and len(p.segments) == rows_before + 1
+          and row is not None and row.name == new_name
+          and new_name in text,
+          f"ret={ret} rows={len(p.segments)} row={row.name if row else None} "
+          f"in_cfg={new_name in text}")
 
-    # 6. round-trip of the untouched animevents.cfg
+    # 6. round-trip of the untouched animevents.cfg — BYTE-IDENTICAL MODULO
+    #    COMMENTS (the documented cfgwrite contract): comment-only lines are
+    #    dropped, every other line (CRLF, tabs, alignment) survives exactly.
+    #    The stock file carries 12 // comment lines; the old droid fixture
+    #    had none, so this clause was never exercised before.
     ak = animkit_bridge.get_animkit(animkit_dir)
     raw = open(cfg_evt, "r", newline="").read()
-    check(6, "animevents round-trip", ak.cfgwrite.AnimEventsDoc(raw).text() == raw)
+    out = ak.cfgwrite.AnimEventsDoc(raw).text()
+    eol = "\r\n" if "\r\n" in raw else "\n"
+    expect = eol.join(l for l in raw.split(eol)
+                      if not l.lstrip().startswith("//"))
+    check(6, "animevents round-trip (modulo comments)", out == expect,
+          f"len raw/out/expect={len(raw)}/{len(out)}/{len(expect)}")
 
-    # 7. seeded error: keyFrame 9999 on the 12-frame BOTH_ATTACK1
-    atk_i = next(i for i, s in enumerate(p.segments) if s.name == "BOTH_ATTACK1")
-    p.evt_segment = str(atk_i)
+    # 7. seeded error: keyFrame 9999 on the 26-frame BOTH_RUN1
+    seg_i = next(i for i, s in enumerate(p.segments) if s.name == "BOTH_RUN1")
+    p.evt_segment = str(seg_i)
     p.evt_block = "LOWER"
     ret = bpy.ops.jka_anim.events_load()
     p.evt_new_type = "AEV_FIRE"
