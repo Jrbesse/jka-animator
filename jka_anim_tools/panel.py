@@ -582,11 +582,13 @@ class JKA_PT_Main(bpy.types.Panel):
         box.prop(p, "evt_segment", text="Segment")
         _op(box, "jka_anim.events_load", icon='FILE_REFRESH',
             text="Load events")
+        if p.events:
+            box.label(text="click a row to select it", icon='INFO')
         for i, e in enumerate(p.events):
-            box.prop(p, "evt_selected",
-                     text=f"#{e.key_frame} {e.etype.replace('AEV_', '')} "
-                          f"{e.data}",
-                     index=i)
+            prefix = "» " if i == p.evt_selected else ""
+            _op(box, "jka_anim.event_select", index=i,
+                text=f"{prefix}#{e.key_frame} "
+                     f"{e.etype.replace('AEV_', '')} {e.data}")
         if p.events:
             _op(box, "jka_anim.event_remove", icon='X', text="Remove event")
         box.label(text="Add event:")
