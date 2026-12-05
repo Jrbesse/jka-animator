@@ -9,17 +9,18 @@ the end.
 `tests/` — run in CI on every push and release:
 
 ```
-python -m unittest tests.test_anims tests.test_checkop tests.test_fingers tests.test_resolve
+python -m unittest tests.test_anims tests.test_checkop tests.test_fingers tests.test_resolve tests.test_weapon
 python tests/test_paths.py        # standalone script (sys.exit style), NOT a unittest module
 ```
 
 | Suite | Tests | Covers |
 |-------|-------|--------|
 | `test_anims.py` | 17 | the cfg core: segment load/add/save, event add/remove/save (validate-on-write), saber validation/presets — over the animkit fixtures (`JKA_ANIMKIT_DIR`). |
-| `test_checkop.py` | 13 | the check core: `resolve_char_dir` (character OR skeleton dir), `CheckResult.lines()` ordering (summary first, then errors, then warnings), crash-is-a-tool-bug (a corrupt-GLA test mutates the header `numBones` @ offset 84). |
+| `test_checkop.py` | 20 | the check core: `resolve_char_dir` (character OR skeleton dir), `CheckResult.lines()` ordering (summary first, then errors, then warnings), the display condensing (per-(file, type) warning groups + line ranges), crash-is-a-tool-bug (a corrupt-GLA test mutates the header `numBones` @ offset 84). |
 | `test_fingers.py` | 13 | the preset tables: hand-relative form, the FIST left-side mirror law (exact), the GRASP slerp midpoint, apply-matrix composition. |
 | `test_paths.py` | 19 | export path shaping/validation (the in-base-path rule, base-relative naming) + the `derive_*` helpers (basepath derivation walking up to `models/players`, reference-GLA + export-path derivation, errors naming the missing piece). |
 | `test_resolve.py` | 10 | the Import box's search-box resolver (`anims.resolve_import_search`): exact-match wins, unique-substring pick, multiple-match refusal (candidates listed, capped at 8 + count), zero-match refusal, empty-query / empty-segments refusal, case-insensitivity, duplicate-exact refusal. |
+| `test_weapon.py` | 12 | the weapon hot-swap core: path/LOD/object-set helpers + the in-hand rotation DERIVATION (decision #32) re-checked end to end — the `*r_hand` tag vertices → the bone-frame relation → the XYZ decomposition → round-trip, plus the gimbal-lock branch. |
 
 **Never run `python -m unittest discover tests`** — `test_paths.py` is a
 standalone script with a module-level `sys.exit`, and discover dies on it.

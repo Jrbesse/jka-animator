@@ -240,8 +240,14 @@ Grasp / Fist / Open)
   the export mirror — and applies the in-hand orientation offset (root
   local rotation **X −90° / Z 90°**, `WEAPON_ROTATION_OFFSET`; the
   CHILD_OF composes it at eval time) so the model sits correctly in the
-  hand; records `active_weapon` + the new object set; reports the swap
-  path + bone in the Results collection.
+  hand. The offset is **derived**, not measured: it is the bone→tag
+  frame rotation computed from the `*r_hand` Ghoul2 tag's own vertices
+  (decision #32 — `weaponswap.in_hand_rotation_offset`, the derivation
+  and its sources in `weaponswap.TAG_AXES_IN_BONE_FRAME`, re-checked by
+  `tests/test_weapon.py`); it independently confirms the empirical
+  X−90/Z90 field value. Rig-scoped: re-derive the relation for a
+  different rig's hand bone. Records `active_weapon` + the new object
+  set; reports the swap path + bone in the Results collection.
 - **Errors:** no Weapon .glm path; file missing; not a `.glm`; no
   `scene_root`; no new objects created (import failure); no LOD 0 root;
   no armature in the scene; the armature lacks the hand bone.
