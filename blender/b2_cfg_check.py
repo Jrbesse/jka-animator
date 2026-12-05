@@ -44,6 +44,12 @@ Checks (each via bpy.ops; exit 0 + 'B2 CHECK PASSED' when all hold):
   7. seeded error     AEV_FIRE @ 9999 on the 26-frame BOTH_RUN1:
                       events_save CANCELLED, file byte-identical, error
                       line in the Results collection
+  8. segment_remove   the segment check 5 added: row + cfg line gone,
+                      every other line byte-identical (CRLF included —
+                      the line-preserving contract in the REMOVE
+                      direction, issue #31); plus the FIRST data line
+                      (the _decor boundary case — animkit pre-4387b3c
+                      resurrected boundary removals)
 """
 import os
 import shutil
@@ -161,6 +167,7 @@ def main():
     #    in_cfg), so the preset NEW-segment branch is unreachable on this
     #    fixture — the manual add exercises the same add_segment +
     #    save_segment_doc code, and check 4 covers the preset path.
+    raw_anim = open(cfg_anim, "r", newline="").read()  # check 8's baseline
     new_name = "BOTH_KYLE_GATETEST"
     rows_before = len(p.segments)
     p.seg_new_name = new_name
@@ -219,13 +226,53 @@ def main():
           f"add={ret_add} save={ret_save} save_msg={save_msg} "
           f"file_changed={before != after} errs={errs}")
 
+    # 8. segment_remove (issue #31): the escape hatch — remove the segment
+    #    check 5 added; the row AND its cfg line go, every other line
+    #    survives byte-identical (comments dropped, CRLF included: a bare
+    #    LF here means the raw-text read regressed)
+    gat_i = next((i for i, s in enumerate(p.segments)
+                  if s.name == new_name), None)
+    check(8, "segment_remove row present", gat_i is not None,
+          f"row for {new_name} not found")
+    if gat_i is not None:
+        ret = bpy.ops.jka_anim.segment_remove(index=gat_i)
+        text8 = open(cfg_anim, "r", newline="").read()
+        names8 = [s.name for s in p.segments]
+        eol = "\r\n" if "\r\n" in raw_anim else "\n"
+        expect8 = eol.join(l for l in raw_anim.split(eol)
+                           if not l.lstrip().startswith("//"))
+        check(8, "segment_remove (line gone, rest byte-identical)",
+              "FINISHED" in ret and new_name not in text8
+              and len(p.segments) == 1663 and "BOTH_RUN1" in names8
+              and text8 == expect8,
+              f"ret={ret} n={len(p.segments)} in_cfg={new_name in text8} "
+              f"run1={'BOTH_RUN1' in names8} "
+              f"bytes={len(text8)}/{len(expect8)} "
+              f"bare_lf={text8.count(chr(10)) - text8.count(chr(13) + chr(10))}")
+
+        # the boundary case: the FIRST data line. animkit pre-4387b3c
+        # resurrected boundary removals via _decor (the removed raw line
+        # re-emerged as leading decor) — seen live on a stale animkit
+        # during the issue #31 VM pass; animkit.lock pins the fix.
+        first_name = p.segments[0].name
+        ret = bpy.ops.jka_anim.segment_remove(index=0)
+        text9 = open(cfg_anim, "r", newline="").read()
+        expect9 = eol.join(l for l in expect8.split(eol)
+                           if l.split("\t")[0].strip() != first_name)
+        check(8, "segment_remove first-data-line (boundary, no resurrection)",
+              "FINISHED" in ret and first_name not in text9
+              and len(p.segments) == 1662 and text9 == expect9,
+              f"ret={ret} n={len(p.segments)} first={first_name} "
+              f"in_cfg={first_name in text9} "
+              f"bytes={len(text9)}/{len(expect9)}")
+
     if work_root:
         shutil.rmtree(work_root, ignore_errors=True)
 
     if failures:
         print(f"B2 CHECK FAILED: {len(failures)} check(s): {failures}")
         raise SystemExit(1)
-    print("B2 CHECK PASSED (7/7)")
+    print("B2 CHECK PASSED (8/8)")
 
 
 if __name__ == "__main__":

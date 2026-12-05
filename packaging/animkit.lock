@@ -2,4 +2,7 @@
 # Read by .github/workflows/ci.yml and release.yml.
 # Bump deliberately: after changing this, run the unit tests + a local
 # release build before cutting a tag.
-d3fa503724aef769ac82d09238d423ea22a0f72a
+# 4387b3c: cfgwrite _decor must not resurrect removed entries — boundary
+# segment removals (first/last data line) corrupted the file without it;
+# jka_anim_tools segment_remove (issue #31) depends on this fix.
+4387b3c0b548a8a09666430992e84d215367c280

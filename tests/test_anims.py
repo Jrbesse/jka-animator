@@ -109,6 +109,101 @@ class TestSegments(Base):
                          max(s.first_frame + s.num_frames
                              for s in anims.load_segments(self.ak, self.bp, self.char)[0]))
 
+    def test_remove_segment_round_trips(self):
+        # issue #31: the removal path — line-preserving in the REMOVE
+        # direction (the removed line is gone, every other line survives
+        # byte-identical; comments dropped per the cfgwrite contract)
+        anims.load_segments(self.ak, self.bp, self.char)
+        before = open(self.cfg("animation"), "r", newline="").read()
+        info = anims.remove_segment(self.ak, self.bp, self.char, "BOTH_RUN1")
+        self.assertEqual(info.name, "BOTH_RUN1")
+        self.assertEqual((info.first_frame, info.num_frames,
+                          info.loop_frames, info.fps), (128, 12, 0, 20.0))
+        anims.save_segment_doc(self.ak, self.bp, self.char)
+        after = open(self.cfg("animation"), "r", newline="").read()
+        eol = "\r\n" if "\r\n" in before else "\n"
+        keep = [l for l in before.split(eol)
+                if l.strip() and not l.lstrip().startswith("//")
+                and l.split("\t")[0].strip() != "BOTH_RUN1"]
+        self.assertEqual(len(keep), 40)  # 41 base - BOTH_RUN1
+        self.assertEqual(after, eol.join(keep) + eol)
+        # the session view and a reload from disk agree
+        segs2, _ = anims.load_segments(self.ak, self.bp, self.char)
+        self.assertEqual(len(segs2), 40)
+        self.assertNotIn("BOTH_RUN1", [s.name for s in segs2])
+
+    def test_remove_unknown_segment_raises(self):
+        anims.load_segments(self.ak, self.bp, self.char)
+        with self.assertRaises(JkaError):
+            anims.remove_segment(self.ak, self.bp, self.char, "NO_SUCH_SEG")
+        # the doc is untouched by the refusal (still all 41 segments)
+        doc = anims.load_segment_doc(self.ak, self.bp, self.char)
+        self.assertEqual(len(self.ak.animevents
+                             .parse_animation_cfg(doc.text())[0]), 41)
+
+    def test_remove_boundary_segment_no_resurrection(self):
+        # the FIRST and LAST data lines are the _decor boundary case:
+        # animkit pre-4387b3c resurrected boundary removals (the removed
+        # raw line re-emerged as leading/trailing decor — seen live on a
+        # stale animkit during the issue #31 VM pass). packaging/
+        # animkit.lock pins the fix; this test locks the integration.
+        anims.load_segments(self.ak, self.bp, self.char)
+        segs = anims.load_segments(self.ak, self.bp, self.char)[0]
+        first_name, last_name = segs[0].name, segs[-1].name
+        anims.remove_segment(self.ak, self.bp, self.char, first_name)
+        anims.remove_segment(self.ak, self.bp, self.char, last_name)
+        anims.save_segment_doc(self.ak, self.bp, self.char)
+        text = open(self.cfg("animation"), "r", newline="").read()
+        segs2, _ = self.ak.animevents.parse_animation_cfg(text)
+        names2 = [s.name for s in segs2]
+        self.assertEqual(len(segs2), 39)  # 41 base - both boundaries
+        self.assertNotIn(first_name, names2)
+        self.assertNotIn(last_name, names2)
+
+    def test_events_referencing_disk(self):
+        # no events doc loaded yet: counts from the file on disk — the
+        # droid fixture's BOTH_RUN1 carries TWO base events (keys 9 + 3)
+        self.assertEqual(anims.events_referencing(self.ak, self.bp, self.char,
+                                                  "BOTH_RUN1"), 2)
+        self.assertEqual(anims.events_referencing(self.ak, self.bp, self.char,
+                                                  "NO_SUCH_ANIM"), 0)
+        # a missing animevents.cfg is 0, not an error
+        os.remove(self.cfg("animevents"))
+        self.assertEqual(anims.events_referencing(self.ak, self.bp, self.char,
+                                                  "BOTH_RUN1"), 0)
+
+    def test_events_referencing_session(self):
+        # with the events doc loaded, the EDITED doc counts (never the
+        # stale disk file) and the call does not mutate the session
+        anims.load_events(self.ak, self.bp, self.char)
+        anims.add_event(self.ak, self.bp, self.char, "LOWER", "BOTH_RUN1",
+                        "AEV_FOOTSTEP", 4, "FOOTSTEP_R 100")
+        self.assertEqual(anims.events_referencing(self.ak, self.bp, self.char,
+                                                  "BOTH_RUN1"), 3)
+        self.assertEqual(anims.save_events(self.ak, self.bp, self.char)[0],
+                         [])
+
+    def test_saves_preserve_crlf(self):
+        # regression (issue #31 pass): _read must hand the docs RAW text —
+        # universal-newline translation re-emitted the whole CRLF fixture
+        # with LF endings on every save (segment_add AND a no-edit
+        # events_save), breaking the cfgwrite line-preservation contract
+        anims.load_segments(self.ak, self.bp, self.char)
+        anims.add_segment(self.ak, self.bp, self.char, "BOTH_EOLTEST",
+                          0, 10, -1, 20)
+        anims.save_segment_doc(self.ak, self.bp, self.char)
+        out = open(self.cfg("animation"), "rb").read()
+        self.assertGreater(out.count(b"\r\n"), 0)
+        self.assertEqual(out.count(b"\n"), out.count(b"\r\n"),
+                         "no bare LF may appear in a CRLF file")
+        # the no-edit events_save must be byte-identical (the droid
+        # animevents.cfg carries no comments)
+        anims.load_events(self.ak, self.bp, self.char)
+        anims.save_events(self.ak, self.bp, self.char)
+        self.assertEqual(open(self.cfg("animevents"), "rb").read(),
+                         open(os.path.join(FIXTURE, "animevents.cfg"),
+                              "rb").read())
+
 
 class TestEvents(Base):
     def test_load(self):

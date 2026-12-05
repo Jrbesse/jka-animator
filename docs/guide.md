@@ -140,6 +140,11 @@ This box is the engine's segment table, live.
 5. **Add segment** — type a name + first frame / frames / loop point / fps
    and press **Add segment**. The row is appended **and the cfg is saved
    immediately** (line-preserving write: untouched lines are byte-identical).
+6. **Remove segment** — the **X** beside a row removes that segment from
+   the cfg, **saved immediately** (the same line-preserving write as Add —
+   untouched lines byte-identical). The Results line echoes the removed
+   segment's values, so a mistake is re-addable exactly, and warns when
+   `animevents.cfg` still keys events on it (those events will never fire).
 
 Loop-point semantics (engine): `-1` = no loop, `0` = loop from the segment
 start (the standard looping marker — every base-game loop uses it), `N>0`
