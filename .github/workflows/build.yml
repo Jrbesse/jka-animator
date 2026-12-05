@@ -77,12 +77,13 @@ jobs:
 
       # test_paths.py is a standalone script (sys.exit style), not a unittest
       # module — run it separately; the rest is plain unittest. Fixtures ride
-      # along in the jka-animkit checkout (JKA_ANIMKIT_DIR).
+      # along in the jka-animkit checkout (JKA_ANIMKIT_DIR). test_resolve and
+      # test_weapon are pure-Python (no fixture dir needed).
       - name: Unit tests
         env:
           JKA_ANIMKIT_DIR: ${{ github.workspace }}/vendor/jka-animkit
         run: |
-          python -m unittest -v tests.test_anims tests.test_checkop tests.test_fingers
+          python -m unittest -v tests.test_anims tests.test_checkop tests.test_fingers tests.test_resolve tests.test_weapon
           python tests/test_paths.py
 
       - name: Build the distribution zip

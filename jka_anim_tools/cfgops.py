@@ -196,6 +196,7 @@ class JKA_OT_SegmentJump(bpy.types.Operator):
     """Set the frame to the selected segment's start; create its action +
     NLA strip when missing"""
     bl_idname = "jka_anim.segment_jump"
+    bl_options = {'REGISTER', 'UNDO'}  # creates actions/strips (scene data)
     bl_label = "Jump to segment"
     bl_description = "Move to the selected segment's first frame; create " \
                      "its action + NLA strip when missing"

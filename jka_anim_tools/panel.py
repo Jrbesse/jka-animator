@@ -115,12 +115,15 @@ def _evt_segment_items(prop, context):
 
     Callback arg order is version-dependent (4.x: (context, prop),
     5.3+: (prop, context)) — resolve whichever arg is the real context.
+    The empty-state sentinel carries a REAL id ('-1'): RNA silently drops
+    empty enum ids (the dynamic-enum discipline — same reason
+    _target_arm_items uses 'AUTO'), so an '' placeholder would never show.
     """
     if hasattr(prop, "scene"):
         context = prop
     p = context.scene.jka_anim
     items = [(str(i), s.name, "") for i, s in enumerate(p.segments)]
-    return items or [("", "(load segments first)", "")]
+    return items or [("-1", "(load segments first)", "")]
 
 
 def _saber_preset_items(prop, context):
@@ -164,6 +167,68 @@ def _imp_match_count(p):
     if not q:
         return 0
     return sum(1 for s in p.segments if q in s.name.lower())
+
+
+# --- stale 'Rig target' heal (draw-safe) -----------------------------------
+# Panel.draw() must NEVER write bpy data (a Scene property-group write in
+# the draw context raises AttributeError and blanks the whole panel body —
+# the persist.py lesson). The old code healed a stale target_arm inline in
+# draw(); the heal now defers to a main-loop timer, deduped like
+# persist.maybe_schedule_restore.
+_TARGET_HEALING = False
+
+
+def _do_heal_target():
+    """Timer body (main loop — ID writes allowed): reset the 'Rig target'
+    dropdown to AUTO when the stored name no longer resolves to an
+    armature. Idempotent; returns None (one-shot)."""
+    global _TARGET_HEALING
+    _TARGET_HEALING = False
+    try:
+        scene = bpy.context.scene
+        if scene is None:
+            return None
+        p = getattr(scene, "jka_anim", None)
+        if p is None:
+            return None
+        name = p.target_arm
+        if not name or name == "AUTO":
+            return None
+        o = scene.objects.get(name)
+        if o is None or o.type != "ARMATURE":
+            p.target_arm = "AUTO"
+    except Exception as e:
+        print(f"jka_anim_tools: rig-target heal failed: {e}")
+    return None
+
+
+def _schedule_target_heal():
+    """Read-only draw()-safe check: schedule the heal timer ONLY when the
+    stored 'Rig target' no longer resolves to an armature."""
+    global _TARGET_HEALING
+    if _TARGET_HEALING:
+        return
+    try:
+        scene = bpy.context.scene
+        if scene is None:
+            return
+        p = getattr(scene, "jka_anim", None)
+        if p is None:
+            return
+        name = p.target_arm
+        if not name or name == "AUTO":
+            return
+        o = scene.objects.get(name)
+        if o is not None and o.type == "ARMATURE":
+            return
+    except Exception:
+        return
+    _TARGET_HEALING = True
+    try:
+        bpy.app.timers.register(_do_heal_target, first_interval=0.0)
+    except Exception:
+        _TARGET_HEALING = False
+        print("jka_anim_tools: could not schedule rig-target heal")
 
 
 def _matched_segments(p):
@@ -458,11 +523,9 @@ class JKA_PT_Main(bpy.types.Panel):
 
         box = layout.box()
         box.label(text="Animation (import into a rig)")
-        name = p.target_arm
-        if name and name != "AUTO":
-            obj = context.scene.objects.get(name)
-            if obj is None or obj.type != "ARMATURE":
-                p.target_arm = "AUTO"  # stale: back to auto
+        # stale 'Rig target' heals in the main loop — draw() may not write
+        # ID data (see _schedule_target_heal)
+        _schedule_target_heal()
         box.prop(p, "target_arm", text="Rig target")
         _op(box, "jka_anim.mirror_preview", icon='EYE_OVERLAY',
             text="Preview on export skeleton")

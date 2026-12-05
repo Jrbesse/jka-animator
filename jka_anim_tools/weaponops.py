@@ -6,18 +6,22 @@ the jediacademy GLM importer via the scene. The headless driver calls
 the SAME functions.
 """
 import bpy
-import math
 import os
 
 from . import addon_bridge, common, weaponswap
 from .cfgops import _sync_results
 
-# Sheng's in-hand orientation fix for imported weapons (2026-12-04 test):
-# a freshly imported *_w.glm sits rotated in the hand; rotating X by -90 and
-# Z by 90 (XYZ order) puts it right. Applied to the weapon root's local
-# rotation — the CHILD_OF constraint composes it (verified: the root's world
-# orientation swings to the corrected pose while the hand position holds).
-WEAPON_ROTATION_OFFSET = (math.radians(-90.0), 0.0, math.radians(90.0))
+# In-hand orientation (decision #32, derived 2026-12-05): the weapon root's
+# local rotation that lands an authored *_w.glm on the *r_hand tag frame.
+# DERIVED from the tag's own vertices (weaponswap.in_hand_rotation_offset —
+# sources + method in weaponswap.TAG_AXES_IN_BONE_FRAME), NOT an empirical
+# field measurement: it independently confirms the X-90/Z90 value Sheng
+# measured in the field (commit fbeed6f) to 0.002 deg. Applied to the
+# weapon root's local rotation — the CHILD_OF constraint composes it (the
+# root's world orientation swings to the corrected pose while the hand
+# position holds). Rig-scoped: re-derive for a different rig (the recipe
+# lives in weaponswap).
+WEAPON_ROTATION_OFFSET = weaponswap.in_hand_rotation_offset()
 
 
 def _active_weapon_names(scene):
@@ -139,8 +143,9 @@ def _attach_weapon_root(obj, armature_name=""):
     arm_matrix = arm.matrix_world
     bone_world = arm_matrix @ bone.matrix_local
     obj.location = (0.0, 0.0, 0.0)
-    # in-hand orientation fix (Sheng's test): X -90 / Z 90. The CHILD_OF
-    # constraint composes this local rotation at eval time.
+    # in-hand orientation (decision #32): the derived bone->tag frame
+    # rotation (weaponops.WEAPON_ROTATION_OFFSET). The CHILD_OF constraint
+    # composes this local rotation at eval time.
     obj.rotation_euler = WEAPON_ROTATION_OFFSET
     obj.scale = (1.0, 1.0, 1.0)
 
