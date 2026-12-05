@@ -68,7 +68,7 @@ expected_ops = [
     "jka_anim.prep_rig", "jka_anim.export_gla",
     "jka_anim.segments_load", "jka_anim.segment_jump",
     "jka_anim.segment_apply", "jka_anim.segment_add",
-    "jka_anim.segment_select",
+    "jka_anim.segment_remove", "jka_anim.segment_select",
     "jka_anim.events_load", "jka_anim.event_select",
     "jka_anim.event_add",
     "jka_anim.event_remove", "jka_anim.events_save",

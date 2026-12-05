@@ -103,6 +103,105 @@ class TestSegments(Base):
         segs3, _ = anims.load_segments(self.ak, self.bp, self.char)
         self.assertEqual(len(segs3), 42)
 
+    # -- removal (issue #31): the mirror of add, byte-identical round-trip --
+
+    def _fixture_raw(self):
+        with open(os.path.join(FIXTURE, "animation.cfg"), newline="") as f:
+            return f.read()
+
+    def _expected_without(self, name=None):
+        """Comment-stripped PRISTINE fixture lines minus ``name``'s data
+        line — the removal round-trip contract (byte-identical modulo
+        comments + the removed line). Reads the fixture, not the scratch
+        copy: saves overwrite the scratch copy."""
+        raw = self._fixture_raw()
+        le = "\r\n" if "\r\n" in raw else "\n"
+        return [l for l in raw.split(le)
+                if not l.lstrip().startswith("//")
+                and (name is None or l.split("\t")[0].strip() != name)]
+
+    def test_remove_middle_segment_round_trips(self):
+        segs, _ = anims.load_segments(self.ak, self.bp, self.char)
+        name = segs[20].name  # data-driven middle row
+        info = anims.remove_segment(self.ak, self.bp, self.char, name)
+        self.assertEqual(info.name, name)
+        # the file changes only when the caller saves (add's contract)
+        self.assertIn(name, open(self.cfg("animation"), newline="").read())
+        anims.save_segment_doc(self.ak, self.bp, self.char)
+        out = open(self.cfg("animation"), newline="").read()
+        self.assertEqual(out.split("\r\n"), self._expected_without(name))
+        parsed, _ = self.ak.animevents.parse_animation_cfg(out)
+        self.assertEqual(len(parsed), 40)
+        self.assertNotIn(name, [s.name for s in parsed])
+        # the session view dropped the row too (next_free_frame et al read
+        # st.segments without a reload)
+        st = anims._state[anims._key(self.bp, self.char)]
+        self.assertNotIn(name, [s.name for s in st.segments])
+
+    def test_remove_first_segment_line_is_not_resurrected(self):
+        # the FIRST data line sits in the writer's leading decor region
+        # once the data region shifts down — jka-animkit 4387b3c pins the
+        # fix; this is the addon-side guard
+        segs, _ = anims.load_segments(self.ak, self.bp, self.char)
+        name = segs[0].name
+        anims.remove_segment(self.ak, self.bp, self.char, name)
+        anims.save_segment_doc(self.ak, self.bp, self.char)
+        out = open(self.cfg("animation"), newline="").read()
+        self.assertEqual(out.split("\r\n"), self._expected_without(name))
+        parsed, _ = self.ak.animevents.parse_animation_cfg(out)
+        self.assertEqual(len(parsed), 40)
+        self.assertNotIn(name, [s.name for s in parsed])
+
+    def test_remove_last_segment_line_is_not_resurrected(self):
+        # the LAST data line — the trailing decor region; same shape as
+        # the issue #31 use case (a reloaded added segment IS the last line)
+        segs, _ = anims.load_segments(self.ak, self.bp, self.char)
+        name = segs[-1].name
+        anims.remove_segment(self.ak, self.bp, self.char, name)
+        anims.save_segment_doc(self.ak, self.bp, self.char)
+        out = open(self.cfg("animation"), newline="").read()
+        self.assertEqual(out.split("\r\n"), self._expected_without(name))
+        parsed, _ = self.ak.animevents.parse_animation_cfg(out)
+        self.assertEqual(len(parsed), 40)
+        self.assertNotIn(name, [s.name for s in parsed])
+
+    def test_remove_added_segment_after_reload(self):
+        # the issue #31 flow end to end: add -> save -> reload (the added
+        # segment now HAS a source line) -> remove -> the cfg is back to
+        # the comment-stripped original, byte-identical
+        anims.load_segments(self.ak, self.bp, self.char)
+        anims.add_segment(self.ak, self.bp, self.char,
+                          "BOTH_TEST_SEG", 20000, 20, -1, 20)
+        anims.save_segment_doc(self.ak, self.bp, self.char)
+        anims.load_segments(self.ak, self.bp, self.char)  # fresh session
+        info = anims.remove_segment(self.ak, self.bp, self.char,
+                                    "BOTH_TEST_SEG")
+        self.assertEqual(info.first_frame, 20000)
+        anims.save_segment_doc(self.ak, self.bp, self.char)
+        out = open(self.cfg("animation"), newline="").read()
+        self.assertEqual(out.split("\r\n"), self._expected_without())
+
+    def test_remove_missing_segment_raises(self):
+        anims.load_segments(self.ak, self.bp, self.char)
+        before = open(self.cfg("animation"), "rb").read()
+        with self.assertRaises(JkaError) as ctx:
+            anims.remove_segment(self.ak, self.bp, self.char, "NO_SUCH_SEG")
+        self.assertIn("not in the loaded animation.cfg", str(ctx.exception))
+        self.assertEqual(open(self.cfg("animation"), "rb").read(), before)
+
+    def test_remove_duplicate_segment_refused(self):
+        # a hand-edited cfg carrying the same name twice: refuse — the
+        # panel rows are name-keyed, so "remove that row" is ambiguous
+        dup = ("DUP_SEG\t0\t1\t-1\t20\r\n"
+               "OTHER_SEG\t1\t1\t0\t20\r\n"
+               "DUP_SEG\t2\t1\t0\t20\r\n")
+        with open(self.cfg("animation"), "w", newline="") as f:
+            f.write(dup)
+        anims.load_segments(self.ak, self.bp, self.char)
+        with self.assertRaises(JkaError) as ctx:
+            anims.remove_segment(self.ak, self.bp, self.char, "DUP_SEG")
+        self.assertIn("appears 2 times", str(ctx.exception))
+
     def test_next_free_frame(self):
         anims.load_segments(self.ak, self.bp, self.char)
         self.assertEqual(anims.next_free_frame(self.ak, self.bp, self.char),
