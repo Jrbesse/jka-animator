@@ -65,7 +65,13 @@ def saber_cfg_path(basepath, explicit=""):
 
 def _read(path, what):
     try:
-        with open(path, "r", errors="replace") as f:
+        # newline="" is load-bearing: universal-newline translation would
+        # strip the \r before animkit sees the text, and every save would
+        # then re-emit the whole file with LF endings — the documented
+        # round-trip contract (untouched lines re-emitted from source,
+        # CRLF/tabs/alignment surviving exactly) only holds when the doc
+        # is built from the file's real bytes.
+        with open(path, "r", errors="replace", newline="") as f:
             return f.read()
     except OSError as e:
         raise JkaError(f"cannot read {what} {path!r}: {e}")
@@ -166,6 +172,33 @@ def add_segment(ak, basepath, character, name, first_frame, num_frames,
     if st.segments is not None:
         st.segments.append(info)
     return info, doc.text()
+
+
+def remove_segment(ak, basepath, character, name):
+    """Remove a segment's line via the line-preserving writer (the removed
+    line is dropped; every other line re-emits byte-identical). Returns the
+    removed SegmentInfo. The file changes only when the caller saves
+    (save_segment_doc) — same mutate-then-save split as add_segment.
+
+    Refuses (JkaError) on an unknown name, or a name the loaded cfg carries
+    more than once: the tool never creates duplicates (add_segment refuses
+    them), and a hand-edited cfg that does must be fixed by hand — the
+    panel rows are name-keyed, so "remove that row" would be ambiguous."""
+    st = _ensure_state(ak, basepath, character)
+    doc = load_segment_doc(ak, basepath, character)
+    matches = [s for s in doc.segments if s.name == name]
+    if not matches:
+        raise JkaError(f"segment {name!r} is not in the loaded animation.cfg")
+    if len(matches) > 1:
+        raise JkaError(
+            f"segment {name!r} appears {len(matches)} times in the loaded "
+            "animation.cfg — fix the duplicate by hand before removing it")
+    seg = matches[0]
+    info = SegmentInfo(seg)
+    doc.remove(name)
+    if st.segments is not None:
+        st.segments = [s for s in st.segments if s.name != name]
+    return info
 
 
 def next_free_frame(ak, basepath, character):

@@ -15,7 +15,7 @@ python tests/test_paths.py        # standalone script (sys.exit style), NOT a un
 
 | Suite | Tests | Covers |
 |-------|-------|--------|
-| `test_anims.py` | 17 | the cfg core: segment load/add/save, event add/remove/save (validate-on-write), saber validation/presets — over the animkit fixtures (`JKA_ANIMKIT_DIR`). |
+| `test_anims.py` | 23 | the cfg core: segment load/add/remove/save (removals byte-identical incl. the first/last-line boundaries), event add/remove/save (validate-on-write), saber validation/presets — over the animkit fixtures (`JKA_ANIMKIT_DIR`). |
 | `test_checkop.py` | 20 | the check core: `resolve_char_dir` (character OR skeleton dir), `CheckResult.lines()` ordering (summary first, then errors, then warnings), the display condensing (per-(file, type) warning groups + line ranges), crash-is-a-tool-bug (a corrupt-GLA test mutates the header `numBones` @ offset 84). |
 | `test_fingers.py` | 13 | the preset tables: hand-relative form, the FIST left-side mirror law (exact), the GRASP slerp midpoint, apply-matrix composition. |
 | `test_paths.py` | 19 | export path shaping/validation (the in-base-path rule, base-relative naming) + the `derive_*` helpers (basepath derivation walking up to `models/players`, reference-GLA + export-path derivation, errors naming the missing piece). |
@@ -90,7 +90,7 @@ the operators only need it at call time (review item #1).
 
 | Driver | Checks |
 |--------|--------|
-| `blender/b2_cfg_check.py` | 7 checks over the cfg ops via `bpy.ops`: segment load/jump/apply/add, events load/add/remove/save (validate-on-write), drift detection. |
+| `blender/b2_cfg_check.py` | 8 checks over the cfg ops via `bpy.ops`: segment load/jump/apply/add/remove, events load/add/remove/save (validate-on-write), drift detection. |
 | `blender/b3_check_check.py` | 7 checks over `check_run`: the result ordering, error vs warning severity, the tool-bug-crash path. |
 | `blender/b3_finger_apply_check.py` | The 3 presets: read back the posed matrices (0.0000° diff), hands untouched, then a render vision-judged (clenched fist / relaxed open). |
 | `blender/b5_import_check.py` | 7 checks over the named-import + Rig-target path: import onto the working skeleton (g2 props, strip, marker, throwaway gone), strip-contract (action-local 0..N-1 -> scene first..first+N-1, the T1.7 playback mapping), custom range (cfg untouched), IK-rig target (refused; pre-existing action survives), saber/jump honoring the Rig target, markers (offset + clear), re-import replaces (no `.001`). |

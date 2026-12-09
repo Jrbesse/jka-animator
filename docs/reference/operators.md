@@ -3,13 +3,13 @@
 Complete reference for the add-on's registered classes, verified against
 the live registry: `packaging/b4_register_smoke.py` run on a freshly
 built release zip (Blender 5.3.0, `--factory-startup`) reports
-**21/21 operators + panel `JKA_PT_Main` registered**, unregister clean.
+**22/22 operators + panel `JKA_PT_Main` registered**, unregister clean.
 
-All 21 operators live in the `jka_anim` sub-block. Operators are thin
+All 22 operators live in the `jka_anim` sub-block. Operators are thin
 delegates: they read the scene properties below, call the bpy-free core,
 and report via `self.report()` and the Results collection.
 
-## The 21 operators
+## The 22 operators
 
 ### B1 — rig, export
 
@@ -68,6 +68,22 @@ and report via `self.report()` and the Results collection.
   immediately** (line-preserving write — untouched lines byte-identical);
   mirrors the row into the panel.
 - **Errors:** `give the new segment a name`; `segment 'X' already exists`.
+
+**`jka_anim.segment_remove`** — *Remove segment*
+- **Inputs:** the row index (each Segments row carries an **X** button;
+  without one, the selected row).
+- **Effect:** removes the segment's line from `animation.cfg` and
+  **saves immediately** (line-preserving write — untouched lines
+  byte-identical); drops the panel row, clamps `seg_selected`, and keeps
+  the index-keyed Events target (`evt_segment`) on the same segment. The
+  Results line carries the full contract (range, frames, loop, fps) so
+  the segment can be re-added exactly; a scene action named after the
+  segment stays. No UNDO on purpose — a file write is not
+  Blender-undoable (the issue's Note).
+- **Errors:** `no segments loaded — press Load in the Segments box`;
+  `no segment row selected`; `segment 'X' is not in the loaded
+  animation.cfg`; `segment 'X' appears N times in the loaded
+  animation.cfg — fix the duplicate by hand before removing it`.
 
 **`jka_anim.segment_select`** — *Select segment*
 - **Inputs:** the row index (the segment rows are drawn as buttons, not a

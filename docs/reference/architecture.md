@@ -8,7 +8,7 @@ library — with one strict rule: **one source of logic**.
 
 | Component | Repo / home | License | Role |
 |-----------|-------------|---------|------|
-| **jka_anim_tools** | this repo (`Jrbesse/jka-animator`) | MIT | The N-panel UI, the 21 operators, and the shared core both faces delegate to. |
+| **jka_anim_tools** | this repo (`Jrbesse/jka-animator`) | MIT | The N-panel UI, the 22 operators, and the shared core both faces delegate to. |
 | **jka-animkit** | `Jrbesse/jka-animkit` (private; shipped in the release zip under `lib/`) | MIT | The **format ground truth**: GLM/GLA v6 parsers, `animation.cfg`/`animevents.cfg`/`saberanims.cfg` parsers + writers, the `check` gate, `diff`/`merge`, dotXSI parsing/grafting. Pure Python stdlib (no numpy/scipy/pillow). |
 | **jediacademy** | `mrwonko/Blender-Jedi-Academy-Tools` (public; the successor of the cagelight fork) | GPL v2+ | GLA/GLM import/export, Cfg-mode NLA import. The suite's *installed base* for file I/O. |
 

@@ -484,15 +484,19 @@ class JKA_PT_Main(bpy.types.Panel):
             text="Load segments")
         if p.segments:
             box.prop(p, "seg_filter", text="Filter")
-            box.label(text="click a row to select it", icon='INFO')
+            box.label(text="click a row to select it — X removes it from "
+                           "the cfg (saved immediately)", icon='INFO')
         for i in _matched_segments(p)[:SEG_ROW_CAP]:
             s = p.segments[i]
             icon = ("MODIFIER_OFF" if s.drift
                     else "ACTION" if s.has_action else "NONE")
             prefix = "» " if i == p.seg_selected else ""
-            _op(box, "jka_anim.segment_select", index=i,
+            row = box.row(align=True)
+            _op(row, "jka_anim.segment_select", index=i,
                 text=f"{prefix}{s.name}  {s.first_frame}..{s.first_frame + s.num_frames - 1} ({s.num_frames}f)",
                 icon=icon)
+            _op(row, "jka_anim.segment_remove", index=i, icon='X',
+                text="")
         matched = len(_matched_segments(p))
         if p.segments and matched > SEG_ROW_CAP:
             box.label(text=f"… {matched - SEG_ROW_CAP} more match the "

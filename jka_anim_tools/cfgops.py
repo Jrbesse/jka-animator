@@ -77,6 +77,30 @@ def _evt_target(p):
     return p.segments[i]
 
 
+def _fix_evt_target_after_removal(p, evt_before, removed, n):
+    """Keep the Events target on the SAME segment after a Segments row
+    removal: the dropdown is keyed by collection index, so indices above
+    the removed row shift down by one. The removed row's own target clamps
+    to the row that slid into its slot; an emptied list keeps the '-1'
+    sentinel the dropdown's empty state uses (RNA drops empty enum ids).
+
+    ``evt_before`` is the target read BEFORE the removal: RNA re-validates
+    the dynamic enum when the collection shrinks and RESETS a now-invalid
+    stored value to '' (the removed-row / last-row case — the pre-removal
+    index no longer matches any enum item), so the value must be captured
+    up front, not re-read afterwards."""
+    try:
+        evt_i = int(evt_before)
+    except (TypeError, ValueError):
+        return
+    if n == 0:
+        p.evt_segment = "-1"
+    elif evt_i > removed:
+        p.evt_segment = str(evt_i - 1)
+    elif evt_i == removed:
+        p.evt_segment = str(min(removed, n - 1))
+
+
 def _sync_segments(p, segs, drift):
     """Mirror the core's SegmentInfos into the scene collection.
 
@@ -306,6 +330,62 @@ class JKA_OT_SegmentAdd(bpy.types.Operator):
             p.seg_new_name = ""
             _sync_results(p, [(f"added {name!r} @ {info.first_frame} and "
                                f"saved {path}", False)])
+            return {"FINISHED"}
+        except JkaError as e:
+            self.report({'ERROR'}, str(e))
+            return {'CANCELLED'}
+
+
+class JKA_OT_SegmentRemove(bpy.types.Operator):
+    """Remove a segment's line from animation.cfg (line-preserving write,
+    saved immediately — the mirror of segment_add; issue #31)"""
+    bl_idname = "jka_anim.segment_remove"
+    bl_label = "Remove segment"
+    bl_description = "Remove this segment's line from animation.cfg " \
+                     "(saved immediately; untouched lines are preserved)"
+    # No UNDO on purpose (the issue's Note): a file write is not
+    # Blender-undoable — UNDO would only desync the panel rows from the
+    # cfg. Same exemption as segment_add / the other cfg writers.
+
+    index: bpy.props.IntProperty(name="Row index", default=-1)
+
+    def execute(self, context):
+        p = _p(context)
+        try:
+            _need_cfg(p)
+            if not p.segments:
+                raise JkaError("no segments loaded — press Load in the "
+                               "Segments box")
+            i = self.index if self.index >= 0 else p.seg_selected
+            if not 0 <= i < len(p.segments):
+                raise JkaError("no segment row selected")
+            row = p.segments[i]
+            name = row.name
+            # the full contract in the report: the row is about to leave
+            # the panel, and re-adding it exactly must stay possible
+            contract = (f"{row.first_frame}..{row.first_frame + row.num_frames - 1}"
+                        f" ({row.num_frames}f), loop {row.loop_frames}, "
+                        f"fps {row.fps}")
+            had_action = row.has_action
+            ak = _ak(p)
+            anims.remove_segment(ak, p.basepath, p.character, name)
+            path = anims.save_segment_doc(ak, p.basepath, p.character)
+            # panel bookkeeping: drop the row, clamp the selection, and
+            # keep the index-keyed Events target on the SAME segment. The
+            # target is captured BEFORE the removal — RNA resets a stored
+            # dynamic-enum value to '' when the collection shrink makes it
+            # invalid (the removed-row case), so re-reading it afterwards
+            # would see '' and lose the target.
+            evt_before = p.evt_segment
+            p.segments.remove(i)
+            n = len(p.segments)
+            if p.seg_selected > n - 1:
+                p.seg_selected = max(0, n - 1)
+            _fix_evt_target_after_removal(p, evt_before, i, n)
+            msg = f"removed {name!r} ({contract}) and saved {path}"
+            if had_action:
+                msg += f" — the scene action {name!r} stays"
+            _sync_results(p, [(msg, False)])
             return {"FINISHED"}
         except JkaError as e:
             self.report({'ERROR'}, str(e))
@@ -801,6 +881,7 @@ CLASSES = (
     JKA_OT_SegmentJump,
     JKA_OT_SegmentApply,
     JKA_OT_SegmentAdd,
+    JKA_OT_SegmentRemove,
     JKA_OT_EventsLoad,
     JKA_OT_EventSelect,
     JKA_OT_EventAdd,
